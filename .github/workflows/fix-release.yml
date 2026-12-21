@@ -1,0 +1,26 @@
+name: Put the installer in the release folder
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch scripts/build_release.ps1
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("scripts/build_release.ps1")
+          s = p.read_text(encoding="utf-8")
+          needle = "# --- 5. Portable ZIP and license bundle ------------------------------------\n"
+          add = 'Copy-Item -Path "dist/installer/Havoc-Setup-$version.exe" -Destination "dist/release/Havoc-Setup-$version.exe" -Force\n'
+          assert s.count(needle) == 1, "pattern not found"
+          p.write_bytes(s.replace(needle, needle + add).encode("utf-8"))
+          PY
+          git rm .github/workflows/fix-release.yml
+          git config user.name Sylq1
+          git config user.email Sylq1@users.noreply.github.com
+          git add scripts/build_release.ps1
+          git commit -m "Copy the installer into dist/release so the tag release can upload it"
+          git push
