@@ -1,0 +1,500 @@
+"""Reusable Havoc widgets: dB meters, hotkey capture, sound cards, drop zone."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QKeyEvent,
+    QLinearGradient,
+    QPainter,
+    QPen,
+)
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..hotkeys import HotkeyError, canonical_hotkey, parse_hotkey
+from ..normalization import SUPPORTED_EXTENSIONS
+from . import theme
+
+
+def fmt_db(value: float) -> str:
+    if value is None or value <= -100.0:
+        return "-inf dB"
+    return f"{value:+.1f} dB" if value > 0 else f"{value:.1f} dB"
+
+
+class MeterBar(QWidget):
+    """Horizontal dB meter (-60..0 dBFS) with peak marker and numeric readout."""
+
+    def __init__(self, title: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.title = title
+        self._value = -120.0
+        self._peak = -120.0
+        self._smooth_peak = -120.0
+        self.setMinimumHeight(46)
+        self.setMinimumWidth(200)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def set_levels(self, rms_db: float, peak_db: float = -120.0) -> None:
+        self._value = max(-120.0, min(0.0, float(rms_db)))
+        self._peak = max(-120.0, min(0.0, float(peak_db)))
+        if self._peak > self._smooth_peak:
+            self._smooth_peak = self._peak
+        else:
+            self._smooth_peak = max(self._peak, self._smooth_peak - 1.2)
+        self.update()
+
+    def sizeHint(self) -> QSize:
+        return QSize(260, 48)
+
+    @staticmethod
+    def _frac(db: float) -> float:
+        return max(0.0, min(1.0, (db + 60.0) / 60.0))
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        w, h = self.width(), self.height()
+        # Title + value row
+        f = QFont(self.font())
+        f.setPointSizeF(8.6)
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QColor(theme.MUTED))
+        p.drawText(QRectF(0, 0, w - 70, 16), Qt.AlignLeft | Qt.AlignVCenter, self.title.upper())
+        f.setBold(False)
+        p.setFont(f)
+        col = QColor(theme.GREEN if self._value < -9 else (theme.AMBER if self._value < -3 else theme.RED))
+        p.setPen(col)
+        text = "-inf dB" if self._value <= -100 else f"{self._value:5.1f} dB"
+        p.drawText(QRectF(w - 80, 0, 80, 16), Qt.AlignRight | Qt.AlignVCenter, text)
+        # Bar
+        top = 20.0
+        bar_h = 18.0
+        bar = QRectF(0, top, w, bar_h)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(theme.SURFACE))
+        p.drawRoundedRect(bar, 5, 5)
+        frac = self._frac(self._value)
+        if frac > 0.001:
+            fill_w = max(4.0, w * frac)
+            fill = QRectF(0, top, fill_w, bar_h)
+            grad = QLinearGradient(0, 0, w, 0)
+            grad.setColorAt(0.0, QColor("#10b981"))
+            grad.setColorAt(0.55, QColor("#22d3ee"))
+            grad.setColorAt(0.80, QColor("#fbbf24"))
+            grad.setColorAt(1.0, QColor("#ff4d5e"))
+            p.setBrush(grad)
+            p.drawRoundedRect(fill, 5, 5)
+        # Tick marks
+        p.setPen(QPen(QColor(255, 255, 255, 36), 1))
+        for db in (-48, -36, -24, -12, -6):
+            x = w * self._frac(db)
+            p.drawLine(int(x), int(top + bar_h - 5), int(x), int(top + bar_h - 1))
+        # Peak marker
+        if self._smooth_peak > -99:
+            x = w * self._frac(self._smooth_peak)
+            p.setPen(QPen(QColor(255, 255, 255, 220), 2))
+            p.drawLine(int(x), int(top + 1), int(x), int(top + bar_h - 1))
+        # Labels
+        f.setPointSizeF(7.2)
+        p.setFont(f)
+        p.setPen(QColor(theme.MUTED))
+        for db, label in ((-60, "-60"), (-36, "-36"), (-24, "-24"), (-12, "-12"), (0, "0 dB")):
+            x = w * self._frac(db)
+            align = Qt.AlignLeft if db == -60 else (Qt.AlignRight if db == 0 else Qt.AlignHCenter)
+            p.drawText(QRectF(x - 16, top + bar_h + 1, 32, 12), align | Qt.AlignVCenter, label)
+        p.end()
+
+
+# Qt key -> Havoc key name (for the hotkey capture field).
+# Shifted symbols report their shifted character as key; map them back to
+# the physical key so Shift+1 can be captured as "Ctrl+Alt+Shift+1".
+_SHIFTED_KEYS = {
+    Qt.Key_Exclam: "1", Qt.Key_At: "2", Qt.Key_NumberSign: "3", Qt.Key_Dollar: "4",
+    Qt.Key_Percent: "5", Qt.Key_AsciiCircum: "6", Qt.Key_Ampersand: "7",
+    Qt.Key_Asterisk: "8", Qt.Key_ParenLeft: "9", Qt.Key_ParenRight: "0",
+    Qt.Key_Underscore: "Minus", Qt.Key_BraceLeft: "BracketLeft",
+    Qt.Key_BraceRight: "BracketRight", Qt.Key_Bar: "Backslash", Qt.Key_Colon: "Semicolon",
+    Qt.Key_QuoteDbl: "Quote", Qt.Key_Less: "Comma", Qt.Key_Greater: "Period",
+    Qt.Key_Question: "Slash", Qt.Key_AsciiTilde: "Backquote",
+}
+
+
+def qt_key_name(key: int, modifiers: Qt.KeyboardModifier = Qt.NoModifier) -> str | None:
+    """Map a Qt key code to a canonical Havoc key name."""
+    if key in _SHIFTED_KEYS:
+        return _SHIFTED_KEYS[key]
+    special = {
+        Qt.Key_Space: "Space", Qt.Key_Tab: "Tab", Qt.Key_Return: "Enter",
+        Qt.Key_Enter: "Enter", Qt.Key_Escape: "Esc", Qt.Key_Insert: "Insert",
+        Qt.Key_Delete: "Delete", Qt.Key_Home: "Home", Qt.Key_End: "End",
+        Qt.Key_PageUp: "PageUp", Qt.Key_PageDown: "PageDown", Qt.Key_Up: "Up",
+        Qt.Key_Down: "Down", Qt.Key_Left: "Left", Qt.Key_Right: "Right",
+        Qt.Key_Pause: "Pause", Qt.Key_Print: "PrintScreen",
+        Qt.Key_Comma: "Comma", Qt.Key_Period: "Period", Qt.Key_Slash: "Slash",
+        Qt.Key_Semicolon: "Semicolon", Qt.Key_Minus: "Minus", Qt.Key_Equal: "Plus",
+        Qt.Key_BracketLeft: "BracketLeft", Qt.Key_BracketRight: "BracketRight",
+        Qt.Key_Backslash: "Backslash", Qt.Key_Apostrophe: "Quote", Qt.Key_QuoteLeft: "Backquote",
+        Qt.Key_Plus: "NumpadAdd",
+    }
+    if key in special:
+        return special[key]
+    if Qt.Key_A <= key <= Qt.Key_Z:
+        return chr(ord("A") + (key - Qt.Key_A))
+    if Qt.Key_0 <= key <= Qt.Key_9:
+        return chr(ord("0") + (key - Qt.Key_0))
+    if Qt.Key_F1 <= key <= Qt.Key_F24:
+        return f"F{1 + key - Qt.Key_F1}"
+    return None
+
+
+def _modifiers_from_qt(mods: Qt.KeyboardModifier) -> list[str]:
+    out: list[str] = []
+    if mods & Qt.ControlModifier:
+        out.append("Ctrl")
+    if mods & Qt.AltModifier:
+        out.append("Alt")
+    if mods & Qt.ShiftModifier:
+        out.append("Shift")
+    if mods & Qt.MetaModifier:
+        out.append("Win")
+    return out
+
+
+class HotkeyEdit(QLineEdit):
+    """Read-only field: click, press a key combination, it becomes the hotkey."""
+
+    hotkeyChanged = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setReadOnly(True)
+        self.setPlaceholderText("Click here and press keys (e.g. Ctrl+Alt+5)")
+        self.setAlignment(Qt.AlignCenter)
+        self.setMinimumWidth(190)
+        self.setToolTip("Click and press a key combination. Backspace or Delete clears the hotkey.")
+
+    def set_hotkey(self, text: str) -> None:
+        try:
+            canon = canonical_hotkey(text) if text else ""
+        except HotkeyError:
+            canon = ""
+        self.setText(canon)
+
+    def hotkey(self) -> str:
+        return self.text().strip()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        key = event.key()
+        if key in (Qt.Key_Backspace, Qt.Key_Delete):
+            self.setText("")
+            self.hotkeyChanged.emit("")
+            event.accept()
+            return
+        if key in (Qt.Key_Control, Qt.Key_Alt, Qt.Key_Shift, Qt.Key_Meta, Qt.Key_AltGr, Qt.Key_Super_L, Qt.Key_Super_R):
+            event.accept()
+            return
+        name = qt_key_name(key, event.modifiers())
+        if name is None:
+            event.accept()
+            return
+        mods = _modifiers_from_qt(event.modifiers())
+        # Shift is implicit for symbols (e.g. "+") and for upper-case letters;
+        # keep whatever modifiers the user held.
+        raw = "+".join(mods + [name])
+        try:
+            canon = canonical_hotkey(raw)
+        except HotkeyError:
+            self.setText("")
+            self.hotkeyChanged.emit("")
+            event.accept()
+            return
+        self.setText(canon)
+        self.hotkeyChanged.emit(canon)
+        event.accept()
+
+
+class SoundCard(QFrame):
+    """One sound button on the soundboard."""
+
+    play_requested = Signal(str)
+    edit_requested = Signal(str)
+    remove_requested = Signal(str)
+
+    def __init__(self, sound, has_audio: bool = True, taken_hotkey: bool = False, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.sound_id = sound.id
+        self.setObjectName("SoundCard")
+        self.setProperty("playing", "false")
+        self.setProperty("missing", "true" if not has_audio else "false")
+        self.setMinimumHeight(108)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.customContextMenuRequested.connect(self._context_menu)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(13, 11, 10, 10)
+        lay.setSpacing(5)
+
+        top = QHBoxLayout()
+        top.setSpacing(6)
+        self.title_label = QLabel()
+        self.title_label.setObjectName("CardTitle")
+        self.title_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.title_label.setMinimumWidth(10)
+        self.title_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        top.addWidget(self.title_label, 1)
+        self.edit_button = QPushButton("✎")
+        self.edit_button.setObjectName("MiniButton")
+        self.edit_button.setFixedSize(26, 24)
+        self.edit_button.setToolTip("Edit sound, triggers and hotkey")
+        self.edit_button.clicked.connect(lambda: self.edit_requested.emit(self.sound_id))
+        top.addWidget(self.edit_button)
+        lay.addLayout(top)
+
+        self.hotkey_label = QLabel()
+        self.hotkey_label.setObjectName("HotkeyBadge")
+        self.hotkey_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.hotkey_label.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        lay.addWidget(self.hotkey_label, 0, Qt.AlignLeft)
+
+        self.trigger_label = QLabel()
+        self.trigger_label.setObjectName("TriggerText")
+        self.trigger_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.trigger_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        lay.addWidget(self.trigger_label)
+
+        self._sound = sound
+        self._has_audio = has_audio
+        self._taken_hotkey = taken_hotkey
+        self.set_sound(sound, has_audio, taken_hotkey)
+
+    def set_sound(self, sound, has_audio: bool, taken_hotkey: bool = False) -> None:
+        self._sound = sound
+        self._has_audio = has_audio
+        self._taken_hotkey = taken_hotkey
+        self.setToolTip("")
+        fm = QFontMetrics(self.title_label.font())
+        self.title_label.setText(fm.elidedText(sound.title, Qt.ElideRight, max(120, self.width() - 60)))
+        if sound.hotkey:
+            self.hotkey_label.setText(sound.hotkey)
+            self.hotkey_label.setProperty("missing", "false")
+        else:
+            self.hotkey_label.setText("no hotkey")
+            self.hotkey_label.setProperty("missing", "true")
+        self.hotkey_label.style().unpolish(self.hotkey_label)
+        self.hotkey_label.style().polish(self.hotkey_label)
+        trig = sound.triggers[0] if sound.triggers else ""
+        more = f"  +{len(sound.triggers) - 1}" if len(sound.triggers) > 1 else ""
+        flags = []
+        if sound.scream:
+            flags.append("scream")
+        if not sound.trigger_on_partial:
+            flags.append("final only")
+        if taken_hotkey:
+            flags.append("hotkey taken")
+        extra = ("  · " + ", ".join(flags)) if flags else ""
+        line = f"🎙 “{trig}”{more}{extra}" if trig else (extra.strip(" ·") or "no trigger words")
+        if not has_audio:
+            line = "⚠ audio file missing — edit or remove"
+        fm2 = QFontMetrics(self.trigger_label.font())
+        self.trigger_label.setText(fm2.elidedText(line, Qt.ElideRight, max(140, self.width() - 26)))
+        tip = [sound.title]
+        if sound.triggers:
+            tip.append("Triggers: " + ", ".join(sound.triggers))
+        if sound.hotkey:
+            tip.append(f"Hotkey: {sound.hotkey}")
+        tip.append("Overlap: " + sound.overlap + f" · Cooldown: {sound.cooldown_s:.1f}s · Trim: {sound.volume_trim_db:+.1f} dB")
+        if not has_audio:
+            tip.append("The audio file is missing on disk.")
+        if taken_hotkey:
+            tip.append("This hotkey is registered by another app or game; choose a different one in the editor.")
+        self.setToolTip("\n".join(tip))
+
+    def set_playing(self, playing: bool) -> None:
+        val = "true" if playing else "false"
+        if self.property("playing") != val:
+            self.setProperty("playing", val)
+            self.style().unpolish(self)
+            self.style().polish(self)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.LeftButton:
+            self.play_requested.emit(self.sound_id)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.LeftButton:
+            self.edit_requested.emit(self.sound_id)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if hasattr(self, "_sound"):
+            # Re-elide title/trigger texts for the new width.
+            self.set_sound(self._sound, self._has_audio, self._taken_hotkey)
+
+    def _context_menu(self, pos: QPoint) -> None:
+        menu = QMenu(self)
+        act_play = QAction("▶  Play", menu)
+        act_edit = QAction("✎  Edit sound", menu)
+        act_remove = QAction("🗑  Remove from pack", menu)
+        act_play.triggered.connect(lambda: self.play_requested.emit(self.sound_id))
+        act_edit.triggered.connect(lambda: self.edit_requested.emit(self.sound_id))
+        act_remove.triggered.connect(lambda: self.remove_requested.emit(self.sound_id))
+        menu.addAction(act_play)
+        menu.addAction(act_edit)
+        menu.addSeparator()
+        menu.addAction(act_remove)
+        menu.exec(self.mapToGlobal(pos))
+
+
+class SoundboardGrid(QWidget):
+    """Responsive grid of SoundCards with drag-and-drop for audio files."""
+
+    play_requested = Signal(str)
+    edit_requested = Signal(str)
+    remove_requested = Signal(str)
+    files_dropped = Signal(list)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setAcceptDrops(True)
+        self._grid = _FlowGrid(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self._grid)
+        self._cards: dict[str, SoundCard] = {}
+        self._order: list[str] = []
+        self._columns = 4
+        self._sounds: list = []
+        self._missing: set[str] = set()
+        self._taken: set[str] = set()
+
+    def clear(self) -> None:
+        self._grid.clear()
+        self._cards.clear()
+        self._order.clear()
+
+    def set_sounds(self, sounds: list, missing_ids: set[str] | None = None, taken_hotkeys: set[str] | None = None) -> None:
+        self._sounds = list(sounds)
+        self._missing = set(missing_ids or set())
+        self._taken = set(taken_hotkeys or set())
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        self._grid.clear()
+        self._cards.clear()
+        self._order = []
+        for sound in self._sounds:
+            card = SoundCard(sound, has_audio=sound.id not in self._missing, taken_hotkey=bool(sound.hotkey and sound.hotkey in self._taken))
+            card.play_requested.connect(self.play_requested)
+            card.edit_requested.connect(self.edit_requested)
+            card.remove_requested.connect(self.remove_requested)
+            self._cards[sound.id] = card
+            self._order.append(sound.id)
+        self._relayout()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        cols = max(1, min(6, self.width() // 235))
+        if cols != self._columns:
+            self._columns = cols
+            self._relayout()
+
+    def _relayout(self) -> None:
+        self._grid.relayout(self._order, self._cards, self._columns)
+
+    def set_playing_ids(self, playing: set[str]) -> None:
+        for sid, card in self._cards.items():
+            card.set_playing(sid in playing)
+
+    # ------------------------------------------------------------- drag/drop
+    @staticmethod
+    def _urls_to_audio(event) -> list[Path]:
+        paths: list[Path] = []
+        if not event.mimeData().hasUrls():
+            return paths
+        for url in event.mimeData().urls():
+            if url.isLocalFile():
+                p = Path(url.toLocalFile())
+                if p.suffix.lower() in SUPPORTED_EXTENSIONS:
+                    paths.append(p)
+        return paths
+
+    def dragEnterEvent(self, event) -> None:  # noqa: N802
+        if self._urls_to_audio(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event) -> None:  # noqa: N802
+        if self._urls_to_audio(event):
+            event.acceptProposedAction()
+
+    def dropEvent(self, event) -> None:  # noqa: N802
+        files = self._urls_to_audio(event)
+        if files:
+            event.acceptProposedAction()
+            self.files_dropped.emit(files)
+
+
+class _FlowGrid(QWidget):
+    """Tiny helper that places widgets in a grid with uniform column widths."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        from PySide6.QtWidgets import QGridLayout
+
+        self._layout = QGridLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setHorizontalSpacing(12)
+        self._layout.setVerticalSpacing(12)
+        self._placed: list[QWidget] = []
+
+    def clear(self) -> None:
+        while self._layout.count():
+            item = self._layout.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+        self._placed.clear()
+
+    def relayout(self, order: list[str], cards: dict[str, SoundCard], columns: int) -> None:
+        from PySide6.QtWidgets import QGridLayout
+
+        for i in range(self._layout.count()):
+            pass
+        # Remove items from layout (cards stay alive in ``cards``).
+        while self._layout.count():
+            self._layout.takeAt(0)
+        columns = max(1, columns)
+        for col in range(8):
+            self._layout.setColumnStretch(col, 1 if col < columns else 0)
+        for idx, sid in enumerate(order):
+            card = cards.get(sid)
+            if card is None:
+                continue
+            self._layout.addWidget(card, idx // columns, idx % columns)

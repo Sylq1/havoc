@@ -1,0 +1,127 @@
+# Windows CI script for Havoc (called by .github/workflows/build-release.yml).
+#
+# Generates the original MIT default sound packs, downloads the Vosk model,
+# runs the tests, builds Havoc.exe and the Inno Setup installer, smoke-tests
+# both, tests the silent install/uninstall, creates the portable ZIP and the
+# license bundle, and publishes every asset when run for a v* tag.
+# See THIRD-PARTY.md: the default sounds are original; VB-Cable is never bundled.
+
+$ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot\..
+
+function Invoke-Checked {
+    param([string]$What, [scriptblock]$Block)
+    & $Block
+    if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" }
+}
+
+$version = (Select-String -Path havoc/__init__.py -Pattern '__version__\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+Write-Host "Havoc version: $version"
+
+# --- 1. Python dependencies ------------------------------------------------
+Invoke-Checked "pip install" { python -m pip install --upgrade pip; python -m pip install -r requirements-dev.txt }
+
+# --- 2. Original default sounds, Vosk model, icons -------------------------
+New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+Invoke-Checked "download_model.py" { python scripts/download_model.py }
+Invoke-Checked "generate_default_sounds.py" { python scripts/generate_default_sounds.py --force }
+Invoke-Checked "make_icon.py" { python scripts/make_icon.py }
+
+$packs = @(Get-ChildItem data/packs -Directory | Where-Object { Test-Path (Join-Path $_.FullName "pack.json") })
+$wavs = @(Get-ChildItem data/packs -Recurse -Filter *.wav)
+Write-Host "Data: $($packs.Count) packs, $($wavs.Count) WAV files"
+if ($packs.Count -ne 4) { throw "Expected 4 default packs, found $($packs.Count)" }
+if ($wavs.Count -ne 32) { throw "Expected 32 default WAV files, found $($wavs.Count)" }
+if (-not (Test-Path data/models/vosk-model-small-en-us-0.15/conf/model.conf)) { throw "The Vosk model is missing" }
+if (-not (Test-Path assets/havoc.ico)) { throw "assets/havoc.ico is missing" }
+
+$stage = Join-Path $env:RUNNER_TEMP "havoc-data"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+Copy-Item -Recurse -Path data/packs -Destination (Join-Path $stage "packs")
+Compress-Archive -Path (Join-Path $stage "packs") -DestinationPath dist/release/havoc-data-packs.zip -Force
+Compress-Archive -Path data/models/vosk-model-small-en-us-0.15 -DestinationPath dist/release/vosk-model-small-en-us-0.15.zip -Force
+Copy-Item -Path assets/havoc.ico, assets/havoc.png -Destination $stage
+Compress-Archive -Path (Join-Path $stage "havoc.ico"), (Join-Path $stage "havoc.png") -DestinationPath dist/release/havoc-icons.zip -Force
+
+# --- 3. Tests, Havoc.exe and its smoke test --------------------------------
+Invoke-Checked "pytest" { python -m pytest tests -q }
+Invoke-Checked "PyInstaller" { python -m PyInstaller --noconfirm --clean havoc.spec }
+if (-not (Test-Path dist/Havoc.exe)) { throw "dist/Havoc.exe was not created" }
+./scripts/smoke_test_exe.ps1 -ExePath dist/Havoc.exe
+
+# --- 4. Inno Setup installer, silent install and uninstall test ------------
+$iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+if ($iscc) {
+    $isccPath = $iscc.Source
+} else {
+    choco install innosetup -y --no-progress
+    $isccPath = (Get-ChildItem "${env:ProgramFiles(x86)}", "$env:ProgramFiles" -Filter "ISCC.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+}
+if (-not $isccPath) { throw "ISCC.exe was not found" }
+Write-Host "Inno Setup compiler: $isccPath"
+& $isccPath "/DAppVersion=$version" "/DStageDir=$($PWD.Path)" "installer\havoc.iss"
+if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+$setup = (Resolve-Path "dist/installer/Havoc-Setup-$version.exe").Path
+$setupLog = Join-Path $env:RUNNER_TEMP "havoc-setup.log"
+$p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$setupLog" -PassThru -Wait
+Write-Host "Installer exit code: $($p.ExitCode)"
+if (Test-Path $setupLog) {
+    Get-Content $setupLog | Where-Object { $_ -match "VB-Cable|error|Failed" } | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
+}
+if ($p.ExitCode -ne 0) { throw "The installer failed with exit code $($p.ExitCode)" }
+
+$app = Join-Path $env:ProgramFiles "Havoc"
+$required = @("Havoc.exe", "packs\arcade-classics\pack.json", "models\vosk-model-small-en-us-0.15\conf\model.conf", "assets\havoc.ico", "README.md", "LICENSE", "THIRD-PARTY.md", "licenses\LGPL-3.0.txt", "licenses\GPL-3.0.txt")
+foreach ($rel in $required) {
+    if (-not (Test-Path (Join-Path $app $rel))) { throw "Installed file missing: $rel" }
+}
+$installedWavs = @(Get-ChildItem (Join-Path $app "packs") -Recurse -Filter *.wav)
+Write-Host "Installed WAV files: $($installedWavs.Count)"
+if ($installedWavs.Count -ne 32) { throw "Expected 32 installed WAV files, found $($installedWavs.Count)" }
+
+$shortcut = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\Havoc\Havoc.lnk"
+if (-not (Test-Path $shortcut)) { throw "The Start Menu shortcut is missing: $shortcut" }
+$vb = (Test-Path (Join-Path $env:ProgramFiles "VB\CABLE")) -or (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Services\VB-Cable") -or (Test-Path "HKLM:\SOFTWARE\VB-Audio\Cable")
+Write-Host "VB-Cable after install: $vb"
+if (-not $vb) { throw "VB-Cable was not installed by the installer" }
+
+./scripts/smoke_test_exe.ps1 -ExePath (Join-Path $app "Havoc.exe") -DataDir $app -UseDefaultDataDir
+
+$uninst = Join-Path $app "unins000.exe"
+if (Test-Path $uninst) {
+    $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
+    Write-Host "Uninstaller exit code: $($u.ExitCode)"
+    Start-Sleep -Seconds 2
+    if ($u.ExitCode -ne 0) { throw "The uninstaller failed with exit code $($u.ExitCode)" }
+    if (Test-Path (Join-Path $app "Havoc.exe")) { throw "Havoc.exe still exists after the uninstall" }
+}
+
+# --- 5. Portable ZIP and license bundle ------------------------------------
+Compress-Archive -Path dist/Havoc.exe, README.md, LICENSE, THIRD-PARTY.md, licenses -DestinationPath "dist/release/Havoc-$version-portable.zip" -Force
+Compress-Archive -Path LICENSE, THIRD-PARTY.md, licenses -DestinationPath dist/release/havoc-licenses.zip -Force
+Get-ChildItem dist/release | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
+
+# --- 6. Publish the GitHub Release for v* tags -----------------------------
+if ($env:GITHUB_REF -like "refs/tags/v*") {
+    $tag = $env:GITHUB_REF_NAME
+    $files = @(
+        "dist/release/Havoc-Setup-$version.exe",
+        "dist/release/Havoc-$version-portable.zip",
+        "dist/release/havoc-licenses.zip",
+        "dist/release/havoc-data-packs.zip",
+        "dist/release/vosk-model-small-en-us-0.15.zip",
+        "dist/release/havoc-icons.zip"
+    )
+    foreach ($f in $files) { if (-not (Test-Path $f)) { throw "Release asset missing: $f" } }
+    gh release view $tag 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        $notes = "Havoc $version for Windows 10/11 (64-bit).`n`nDownload Havoc-Setup-$version.exe and follow the wizard. The installer puts Havoc in C:\Program Files\Havoc, includes the 4 original sound packs (32 sounds, MIT) and the Vosk speech model, offers to install VB-Cable from vb-audio.com when it is missing (donationware by VB-Audio, www.vb-cable.com - not bundled), and can start Havoc right away.`n`nLicenses: MIT for Havoc and the generated sounds; notices and license texts are in THIRD-PARTY.md and havoc-licenses.zip."
+        gh release create $tag --title "Havoc $version" --notes $notes --latest
+        if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+    }
+    gh release upload $tag @files --clobber
+    if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+    gh release view $tag --json name, tagName, isLatest, assets --jq '{name, tagName, isLatest, assets: [.assets[] | {name, size}]}'
+}

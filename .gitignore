@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Test / build output
+.pytest_cache/
+build/
+dist/
+
+# Generated/downloaded data (rebuilt with scripts/generate_default_sounds.py and scripts/download_model.py)
+data/packs/
+data/models/
+data/logs/
+data/cache/
+*.log
+
+# Local test fixture (downloaded on demand by tests/test_vosk_worker.py)
+tests/fixtures/*.wav
+
+# Local data folders when running from source
+/HavocData/
+
+# Local secrets and editor files
+.env
+.env.*
+*.secret
+.idea/
+.vscode/

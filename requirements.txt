@@ -1,0 +1,8 @@
+# Havoc runtime dependencies (Windows 10/11, 64-bit Python 3.10+)
+PySide6>=6.6
+sounddevice>=0.4.6
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+vosk>=0.3.45
+cffi>=1.16
