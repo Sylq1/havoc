@@ -109,6 +109,7 @@ if (Test-Path $uninst) {
 }
 
 # --- 5. Portable ZIP and license bundle ------------------------------------
+Copy-Item -Path "dist/installer/Havoc-Setup-$version.exe" -Destination "dist/release/Havoc-Setup-$version.exe" -Force
 Compress-Archive -Path dist/Havoc.exe, README.md, LICENSE, THIRD-PARTY.md, licenses -DestinationPath "dist/release/Havoc-$version-portable.zip" -Force
 Compress-Archive -Path LICENSE, THIRD-PARTY.md, licenses -DestinationPath dist/release/havoc-licenses.zip -Force
 Get-ChildItem dist/release | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
