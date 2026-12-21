@@ -1,0 +1,37 @@
+name: Fix the output device error
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch havoc/audio/devices.py
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("havoc/audio/devices.py")
+          s = p.read_text(encoding="utf-8")
+          old = "\n".join([
+              "    outs = output_devices(devices)",
+              "    if not outs:",
+              '        raise AudioDeviceError("No audio output device was found.")',
+              '    query = (query or "").strip()',
+          ]) + "\n"
+          new = "\n".join([
+              "    outs = output_devices(devices)",
+              '    query = (query or "").strip()',
+              "    if not outs:",
+              '        if query and "cable" in query.lower():',
+              "            raise VBCableNotFoundError(VB_CABLE_HELP)",
+              '        raise AudioDeviceError("No audio output device was found.")',
+          ]) + "\n"
+          assert s.count(old) == 1, "pattern not found"
+          p.write_bytes(s.replace(old, new).encode("utf-8"))
+          PY
+          git config user.name Sylq1
+          git config user.email Sylq1@users.noreply.github.com
+          git add havoc/audio/devices.py
+          git commit -m "Report the VB-Cable help message when the PC has no audio output device"
+          git push
