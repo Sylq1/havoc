@@ -134,5 +134,5 @@ if ($env:GITHUB_REF -like "refs/tags/v*") {
     }
     gh release upload $tag @files --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
-    gh release view $tag --json 'name,tagName,isLatest,assets' --jq '{name, tagName, isLatest, assets: [.assets[] | {name, size}]}'
+    gh release view $tag --json 'name,tagName,isDraft,isPrerelease,assets' --jq '{name, tagName, isDraft, isPrerelease, assets: [.assets[] | {name, size}]}'
 }
