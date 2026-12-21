@@ -171,9 +171,11 @@ def resolve_input_device(devices: list[DeviceInfo], query: str = "", sd_module=N
 def resolve_output_device(devices: list[DeviceInfo], query: str = "", sd_module=None) -> int:
     """Resolve an output selection to a PortAudio device index."""
     outs = output_devices(devices)
-    if not outs:
-        raise AudioDeviceError("No audio output device was found.")
     query = (query or "").strip()
+    if not outs:
+        if query and "cable" in query.lower():
+            raise VBCableNotFoundError(VB_CABLE_HELP)
+        raise AudioDeviceError("No audio output device was found.")
     if not query:
         dev = default_output(devices, sd_module)
         if dev is None:
