@@ -89,16 +89,22 @@ if (-not $vb) { throw "VB-Cable was not installed by the installer" }
 
 ./scripts/smoke_test_exe.ps1 -ExePath (Join-Path $app "Havoc.exe") -DataDir $app -UseDefaultDataDir
 
+Get-Process -Name "Havoc" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 2
 $uninst = Join-Path $app "unins000.exe"
 if (Test-Path $uninst) {
-    $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
+    $ulog = Join-Path $env:RUNNER_TEMP "havoc-uninstall.log"
+    $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$ulog" -PassThru -Wait
     Write-Host "Uninstaller exit code: $($u.ExitCode)"
     if ($u.ExitCode -ne 0) { throw "The uninstaller failed with exit code $($u.ExitCode)" }
     $deadline = (Get-Date).AddSeconds(90)
     while ((Test-Path (Join-Path $app "Havoc.exe")) -and ((Get-Date) -lt $deadline)) {
       Start-Sleep -Milliseconds 500
     }
-    if (Test-Path (Join-Path $app "Havoc.exe")) { throw "Havoc.exe still exists after the uninstall" }
+    if (Test-Path (Join-Path $app "Havoc.exe")) {
+      if (Test-Path $ulog) { Get-Content $ulog | Select-Object -Last 30 | ForEach-Object { Write-Host $_ } }
+      throw "Havoc.exe still exists after the uninstall"
+    }
     Write-Host "Uninstall: OK"
 }
 

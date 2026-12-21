@@ -85,7 +85,8 @@ try {
 }
 finally {
     if ($proc -and -not $proc.HasExited) {
-        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 500
+        & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null
     }
+    Get-Process -Name "Havoc" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
 }
