@@ -186,13 +186,13 @@ foreach ($lang in $languageList) {
         }
         $proc.Refresh()
         $waited = 0
-        while (-not (Test-Path (Join-Path $installDir "Havoc.exe")) -and $waited -lt 120 -and -not $proc.HasExited) {
+        while (-not (Test-Path (Join-Path $installDir "Havoc.exe")) -and $waited -lt 90 -and -not $proc.HasExited) {
             Start-Sleep -Milliseconds 500
             $proc.Refresh()
             $waited++
         }
         $settle = 0
-        while ($settle -lt 180 -and -not $proc.HasExited) {
+        while ($settle -lt 90 -and -not $proc.HasExited) {
             if (Test-Path $setupLog) {
                 try {
                     if (Select-String -Path $setupLog -Pattern 'Installation process succeeded' -Quiet -ErrorAction SilentlyContinue) { break }
@@ -214,6 +214,18 @@ foreach ($lang in $languageList) {
         "$lang ERROR: $_" | Add-Content -Encoding UTF8 $log
     } finally {
         Get-Process -Name "$exeBase*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 500
+        $uninst = Join-Path $installDir "unins000.exe"
+        if (Test-Path $uninst) {
+            try {
+                Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait | Out-Null
+            } catch {}
+            $waitUn = 0
+            while ((Test-Path (Join-Path $installDir "Havoc.exe")) -and $waitUn -lt 40) {
+                Start-Sleep -Milliseconds 500
+                $waitUn++
+            }
+        }
         Start-Sleep -Milliseconds 300
         Remove-Item -Recurse -Force $installDir -ErrorAction SilentlyContinue
     }
