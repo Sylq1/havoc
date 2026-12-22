@@ -10,9 +10,11 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QListWidget,
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QStatusBar,
     QVBoxLayout,
@@ -29,7 +31,7 @@ from .packs_page import PacksPage
 from .settings_page import SettingsPage
 from .soundboard_page import SoundboardPage
 from .sounds_page import SoundsPage
-from .widgets import fmt_db
+from .widgets import WrapLabel, fmt_db
 
 PAGE_SOUNDBOARD = 0
 PAGE_SOUNDS = 1
@@ -80,7 +82,7 @@ class MainWindow(QMainWindow):
         outer.setSpacing(0)
 
         # ============================================================ sidebar
-        sidebar = QWidget()
+        self.sidebar = sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
         sidebar.setFixedWidth(228)
         sb = QVBoxLayout(sidebar)
@@ -117,12 +119,10 @@ class MainWindow(QMainWindow):
             self.nav_buttons[index] = btn
             sb.addWidget(btn)
         sb.addStretch(1)
-        self.sidebar_status = QLabel("")
+        self.sidebar_status = WrapLabel("")
         self.sidebar_status.setObjectName("Hint")
-        self.sidebar_status.setWordWrap(True)
         sb.addWidget(self.sidebar_status)
-        self.sidebar_panic = QLabel("")
-        self.sidebar_panic.setWordWrap(True)
+        self.sidebar_panic = WrapLabel("")
         self.sidebar_panic.setStyleSheet("color: #ff9aa5; font-weight: 700;")
         sb.addWidget(self.sidebar_panic)
         self.version_label = QLabel(tr("v{version} · offline · local", version=__version__))
@@ -139,29 +139,39 @@ class MainWindow(QMainWindow):
 
         topbar = QWidget()
         topbar.setObjectName("TopBar")
-        tb = QHBoxLayout(topbar)
-        tb.setContentsMargins(18, 10, 18, 10)
-        tb.setSpacing(8)
+        tb = QVBoxLayout(topbar)
+        tb.setContentsMargins(18, 8, 18, 8)
+        tb.setSpacing(6)
+        badge_row = QHBoxLayout()
+        badge_row.setSpacing(8)
         self.badge_audio = QLabel("")
         self.badge_monitor = QLabel("")
         self.badge_speech = QLabel("")
         self.badge_hotkeys = QLabel("")
         for badge in (self.badge_audio, self.badge_monitor, self.badge_speech, self.badge_hotkeys):
             badge.setObjectName("Badge")
-            tb.addWidget(badge)
-        tb.addStretch(1)
+            badge.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            badge_row.addWidget(badge)
+        badge_row.addStretch(1)
+        tb.addLayout(badge_row)
+        action_row = QHBoxLayout()
+        action_row.setSpacing(8)
+        action_row.addStretch(1)
         self.audio_toggle_btn = QPushButton(tr("▶ Start audio"))
         self.audio_toggle_btn.setObjectName("GhostButton")
+        self.audio_toggle_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.audio_toggle_btn.setToolTip(tr("Start or stop the microphone / virtual cable / monitor audio engine"))
         self.audio_toggle_btn.clicked.connect(self._toggle_audio)
-        tb.addWidget(self.audio_toggle_btn)
+        action_row.addWidget(self.audio_toggle_btn)
         self.panic_btn = QPushButton(tr("⛔ PANIC MUTE"))
         self.panic_btn.setObjectName("PanicButton")
+        self.panic_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.panic_btn.setCheckable(True)
         self.panic_btn.setCursor(Qt.PointingHandCursor)
         self.panic_btn.setToolTip(tr("Instantly silence your microphone output and stop all sounds"))
         self.panic_btn.clicked.connect(self._on_panic_clicked)
-        tb.addWidget(self.panic_btn)
+        action_row.addWidget(self.panic_btn)
+        tb.addLayout(action_row)
         mc.addWidget(topbar)
 
         # ---- banners -----------------------------------------------------
@@ -255,9 +265,8 @@ class MainWindow(QMainWindow):
         lay = QHBoxLayout(frame)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
-        label = QLabel("")
+        label = WrapLabel("")
         label.setObjectName("Banner")
-        label.setWordWrap(True)
         label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(label, 1)
         actions = QHBoxLayout()
@@ -363,6 +372,14 @@ class MainWindow(QMainWindow):
             method = getattr(self.tray, "retranslate", None)
             if callable(method):
                 method()
+        rtl = self.layoutDirection() == Qt.RightToLeft
+        self.sidebar.setProperty("rtl", "true" if rtl else "false")
+        self.sidebar.style().unpolish(self.sidebar)
+        self.sidebar.style().polish(self.sidebar)
+        for lst in self.findChildren(QListWidget):
+            lst.setProperty("rtl", "true" if rtl else "false")
+            lst.style().unpolish(lst)
+            lst.style().polish(lst)
         self._refresh_badges(self.ctx.engine.metrics())
         self._last_reject_time = 0.0
 

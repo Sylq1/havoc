@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import tr
-from .widgets import SoundboardGrid
+from .widgets import SoundboardGrid, WrapLabel
 
 
 class SoundboardPage(QWidget):
@@ -35,7 +35,7 @@ class SoundboardPage(QWidget):
         titles.setSpacing(1)
         title = QLabel(tr("SOUNDBOARD"))
         title.setObjectName("PageTitle")
-        subtitle = QLabel(tr("Click a sound or press its hotkey. Switch packs with the selector."))
+        subtitle = WrapLabel(tr("Click a sound or press its hotkey. Switch packs with the selector."))
         subtitle.setObjectName("Hint")
         titles.addWidget(title)
         titles.addWidget(subtitle)
@@ -62,9 +62,8 @@ class SoundboardPage(QWidget):
         info.setSpacing(2)
         self.pack_name = QLabel("—")
         self.pack_name.setObjectName("SectionTitle")
-        self.pack_desc = QLabel("")
+        self.pack_desc = WrapLabel("")
         self.pack_desc.setObjectName("Hint")
-        self.pack_desc.setWordWrap(True)
         info.addWidget(self.pack_name)
         info.addWidget(self.pack_desc)
         pc.addLayout(info, 1)
@@ -86,7 +85,7 @@ class SoundboardPage(QWidget):
         self.grid.play_requested.connect(self._on_play)
         self.grid.edit_requested.connect(self.edit_requested)
         bl.addWidget(self.grid)
-        self.empty_label = QLabel(tr("This pack has no sounds."))
+        self.empty_label = WrapLabel(tr("This pack has no sounds."))
         self.empty_label.setObjectName("Hint")
         self.empty_label.setAlignment(Qt.AlignCenter)
         self.empty_label.setMinimumHeight(140)

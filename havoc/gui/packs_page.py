@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..packs import PackError
+from .widgets import WrapLabel
 
 
 class PacksPage(QWidget):
@@ -33,14 +34,13 @@ class PacksPage(QWidget):
         title = QLabel(tr("SOUND PACKS"))
         title.setObjectName("PageTitle")
         root.addWidget(title)
-        hint = QLabel(
+        hint = WrapLabel(
             tr(
                 "One pack is active at a time. The free edition includes four built-in packs. "
                 "Creating and sharing your own packs is planned for Havoc Pro."
             )
         )
         hint.setObjectName("Hint")
-        hint.setWordWrap(True)
         root.addWidget(hint)
 
         body = QHBoxLayout()
@@ -70,30 +70,25 @@ class PacksPage(QWidget):
         self.card_title = QLabel(tr("Pack details"))
         self.card_title.setObjectName("SectionTitle")
         cl.addWidget(self.card_title)
-        self.name_label = QLabel("—")
+        self.name_label = WrapLabel("—")
         self.name_label.setObjectName("Value")
-        self.name_label.setWordWrap(True)
         cl.addWidget(self.name_label)
-        self.desc_label = QLabel("")
+        self.desc_label = WrapLabel("")
         self.desc_label.setObjectName("Hint")
-        self.desc_label.setWordWrap(True)
         cl.addWidget(self.desc_label)
-        self.stats_label = QLabel("")
+        self.stats_label = WrapLabel("")
         self.stats_label.setObjectName("Hint")
-        self.stats_label.setWordWrap(True)
         self.stats_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         cl.addWidget(self.stats_label)
-        self.error_label = QLabel("")
+        self.error_label = WrapLabel("")
         self.error_label.setStyleSheet("color: #fbbf24;")
-        self.error_label.setWordWrap(True)
         cl.addWidget(self.error_label)
         cl.addStretch(1)
         right.addWidget(card)
-        info = QLabel(
+        info = WrapLabel(
             tr("Havoc Pro (coming soon) adds custom packs, your own sounds and pack import/export.")
         )
         info.setObjectName("Hint")
-        info.setWordWrap(True)
         right.addWidget(info)
         right.addStretch(1)
         body.addLayout(right, 1)

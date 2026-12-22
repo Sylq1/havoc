@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -36,7 +37,8 @@ from ..config import Settings
 from ..hotkeys import HotkeyError, canonical_hotkey
 from ..i18n import AUTO_LANGUAGE, LANGUAGE_NAMES, LANGUAGES, tr
 from ..vosk_worker import MODEL_DIR_NAME, download_model, is_model_present
-from .widgets import HotkeyEdit
+from ..i18n_qt import trw
+from .widgets import HotkeyEdit, WrapLabel
 
 
 class SettingsPage(QWidget):
@@ -70,9 +72,13 @@ class SettingsPage(QWidget):
         # ================================================== AUDIO DEVICES
         audio_box, audio_form = self._group("AUDIO DEVICES")
         self.input_combo = QComboBox()
+        self.input_combo.setMinimumWidth(240)
+        self.input_combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.input_combo.setToolTip(tr("Physical microphone Havoc listens to"))
         audio_form.addRow(tr("Microphone"), self.input_combo)
         self.primary_combo = QComboBox()
+        self.primary_combo.setMinimumWidth(240)
+        self.primary_combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.primary_combo.setEditable(True)
         self.primary_combo.setToolTip(
             tr(
@@ -81,12 +87,13 @@ class SettingsPage(QWidget):
             )
         )
         audio_form.addRow(tr("Primary output (virtual mic)"), self.primary_combo)
-        self.vb_status = QLabel("")
+        self.vb_status = WrapLabel("")
         self.vb_status.setObjectName("Banner")
-        self.vb_status.setWordWrap(True)
         self.vb_status.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        audio_form.addRow("", self.vb_status)
+        audio_form.addRow(self.vb_status)
         self.monitor_combo = QComboBox()
+        self.monitor_combo.setMinimumWidth(240)
+        self.monitor_combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.monitor_combo.setToolTip(
             tr("Optional extra output so you hear everything yourself (headphones / speakers)")
         )
@@ -111,20 +118,18 @@ class SettingsPage(QWidget):
         self.refresh_devices_btn.setObjectName("GhostButton")
         self.refresh_devices_btn.clicked.connect(lambda: self._populate_device_combos())
         dev_row.addWidget(self.refresh_devices_btn)
-        self.device_status = QLabel("")
+        self.device_status = WrapLabel("")
         self.device_status.setObjectName("Hint")
-        self.device_status.setWordWrap(True)
         dev_row.addWidget(self.device_status, 1)
-        audio_form.addRow("", dev_row)
-        audio_hint = QLabel(
+        audio_form.addRow(dev_row)
+        audio_hint = WrapLabel(
             tr(
                 "Latency tip: 48 kHz with 240-frame blocks (5 ms) keeps the voice path under 20 ms in the engine. "
                 "Voice pass-through to CABLE Input and the monitor runs continuously; sounds are mixed on top."
             )
         )
         audio_hint.setObjectName("Hint")
-        audio_hint.setWordWrap(True)
-        audio_form.addRow("", audio_hint)
+        audio_form.addRow(audio_hint)
         form_root.addWidget(audio_box)
 
         # ================================================ SPEECH RECOGNITION
@@ -139,10 +144,9 @@ class SettingsPage(QWidget):
         vosk_row.addWidget(self.download_model_btn)
         vosk_row.addStretch(1)
         speech_form.addRow(tr("Speech"), vosk_row)
-        self.model_status_label = QLabel("")
-        self.model_status_label.setWordWrap(True)
+        self.model_status_label = WrapLabel("")
         self.model_status_label.setObjectName("Hint")
-        speech_form.addRow("", self.model_status_label)
+        speech_form.addRow(self.model_status_label)
         self.model_path_label = QLabel("")
         self.model_path_label.setObjectName("Hint")
         self.model_path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -156,15 +160,14 @@ class SettingsPage(QWidget):
         self.model_progress_label.setObjectName("Hint")
         self.model_progress_label.setVisible(False)
         speech_form.addRow("", self.model_progress_label)
-        speech_hint = QLabel(
+        speech_hint = WrapLabel(
             tr(
                 "The free edition includes the built-in scream trigger, dynamic volume matching and the voice cleanup chain "
                 "with fixed studio presets. Havoc Pro (coming soon) adds full audio and trigger tuning."
             )
         )
         speech_hint.setObjectName("Hint")
-        speech_hint.setWordWrap(True)
-        speech_form.addRow("", speech_hint)
+        speech_form.addRow(speech_hint)
         form_root.addWidget(speech_box)
 
         # ======================================================= HOTKEYS
@@ -178,15 +181,14 @@ class SettingsPage(QWidget):
         clear_panic.setObjectName("GhostButton")
         clear_panic.clicked.connect(lambda: self.panic_edit.setText(""))
         panic_row.addWidget(clear_panic)
-        panic_row.addWidget(
-            self._hint(tr("Panic mute silences microphone + sounds everywhere, also in fullscreen games."))
-        )
         panic_row.addStretch(1)
         hk_form.addRow(tr("Panic mute hotkey"), panic_row)
-        self.panic_status = QLabel("")
-        self.panic_status.setWordWrap(True)
+        hk_form.addRow(
+            self._hint(tr("Panic mute silences microphone + sounds everywhere, also in fullscreen games."))
+        )
+        self.panic_status = WrapLabel("")
         self.panic_status.setObjectName("Hint")
-        hk_form.addRow("", self.panic_status)
+        hk_form.addRow(self.panic_status)
         taken_row = QHBoxLayout()
         taken_row.setSpacing(8)
         self.taken_list = QListWidget()
@@ -206,7 +208,7 @@ class SettingsPage(QWidget):
         col.addStretch(1)
         taken_row.addLayout(col)
         hk_form.addRow(tr("Taken by other apps / games"), taken_row)
-        hk_hint = QLabel(
+        hk_hint = WrapLabel(
             tr(
                 "Every sound in the active pack has its own hotkey; pick them freely in “Sounds”. "
                 "If Windows refuses a hotkey (already registered by a game or other app), Havoc remembers it here and shows "
@@ -214,8 +216,7 @@ class SettingsPage(QWidget):
             )
         )
         hk_hint.setObjectName("Hint")
-        hk_hint.setWordWrap(True)
-        hk_form.addRow("", hk_hint)
+        hk_form.addRow(hk_hint)
         form_root.addWidget(hk_box)
 
         # ======================================================= GENERAL
@@ -241,9 +242,8 @@ class SettingsPage(QWidget):
         gen_form.addRow("", self.notif_check)
         data_row = QHBoxLayout()
         data_row.setSpacing(8)
-        self.data_dir_label = QLabel(str(self.ctx.data_dir))
+        self.data_dir_label = WrapLabel(str(self.ctx.data_dir))
         self.data_dir_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.data_dir_label.setWordWrap(True)
         data_row.addWidget(self.data_dir_label, 1)
         open_btn = QPushButton(tr("Open folder"))
         open_btn.setObjectName("GhostButton")
@@ -251,13 +251,11 @@ class SettingsPage(QWidget):
         data_row.addWidget(open_btn)
         gen_form.addRow(tr("Data folder"), data_row)
         if self.ctx.fallback_notice:
-            fb = QLabel("⚠ " + self.ctx.fallback_notice)
+            fb = WrapLabel("⚠ " + self.ctx.fallback_notice)
             fb.setObjectName("Banner")
             fb.setProperty("level", "warn")
-            fb.setWordWrap(True)
-            gen_form.addRow("", fb)
+            gen_form.addRow(fb)
         gen_form.addRow(
-            "",
             self._hint(
                 tr(
                     "Havoc {version} Free · sounds, packs, settings and logs are stored in the data folder above.",
@@ -268,11 +266,12 @@ class SettingsPage(QWidget):
         form_root.addWidget(gen_box)
 
         # ======================================================= FREE / PRO
-        pro_box = QGroupBox(tr("HAVOC FREE · HAVOC PRO"))
+        pro_box = QGroupBox()
+        trw(pro_box, "HAVOC FREE · HAVOC PRO", prop="title")
         pro_layout = QVBoxLayout(pro_box)
         pro_layout.setContentsMargins(14, 18, 14, 12)
         pro_layout.setSpacing(6)
-        free_label = QLabel(
+        free_label = WrapLabel(
             tr(
                 "Included in this free edition: 32 original sounds in 4 packs (one active pack at a time), "
                 "voice and scream triggers, editable hotkeys, volume trim and cooldown per sound, live dashboard, "
@@ -280,16 +279,14 @@ class SettingsPage(QWidget):
             )
         )
         free_label.setObjectName("Hint")
-        free_label.setWordWrap(True)
         pro_layout.addWidget(free_label)
-        pro_label = QLabel(
+        pro_label = WrapLabel(
             tr(
                 "Havoc Pro (coming soon): your own sounds, custom packs, multiple active packs at once, "
                 "a full trigger editor and advanced audio and trigger tuning."
             )
         )
         pro_label.setObjectName("Hint")
-        pro_label.setWordWrap(True)
         pro_layout.addWidget(pro_label)
         form_root.addWidget(pro_box)
         form_root.addStretch(1)
@@ -311,9 +308,8 @@ class SettingsPage(QWidget):
         reset_btn.setObjectName("GhostButton")
         reset_btn.clicked.connect(self._reset_defaults)
         footer.addWidget(reset_btn)
-        self.save_label = QLabel("")
+        self.save_label = WrapLabel("")
         self.save_label.setObjectName("Hint")
-        self.save_label.setWordWrap(True)
         footer.addWidget(self.save_label, 1)
         root.addLayout(footer)
 
@@ -326,18 +322,19 @@ class SettingsPage(QWidget):
 
     # ------------------------------------------------------------- helpers
     @staticmethod
-    def _hint(text: str) -> QLabel:
-        lbl = QLabel(text)
+    def _hint(text: str) -> WrapLabel:
+        lbl = WrapLabel(text)
         lbl.setObjectName("Hint")
         return lbl
 
     def _group(self, title: str):
-        box = QGroupBox(title)
+        box = QGroupBox()
+        trw(box, title, prop="title")
         form = QFormLayout(box)
         form.setSpacing(9)
         form.setContentsMargins(14, 18, 14, 12)
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         return box, form
 
     @staticmethod

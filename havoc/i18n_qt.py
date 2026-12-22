@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QLabel,
     QLineEdit,
+    QStyle,
     QTableWidget,
     QWidget,
 )
@@ -154,6 +155,47 @@ def _retranslate_widgets_heuristic(root: QObject) -> None:
                 obj.setToolTip(new_tip)
 
 
+def _apply_direction(root: QObject | None, direction: Qt.LayoutDirection) -> None:
+    """Propagate layout direction and mirror QLabel alignments.
+
+    QLabel keeps its physical alignment (AlignLeft stays on the left) when the
+    layout direction changes, whereas the surrounding layouts do mirror.  In
+    RTL languages that left titles and card captions on the wrong side, so
+    apply QStyle.visualAlignment to every label (storing the original alignment
+    so switching back to LTR restores it).
+    """
+    if not isinstance(root, QObject):
+        return
+    widgets: list[QObject] = [root] if isinstance(root, QWidget) else []
+    if isinstance(root, QApplication):
+        widgets.extend(root.allWidgets())
+    elif isinstance(root, QWidget):
+        widgets.extend(root.findChildren(QWidget))
+    for obj in widgets:
+        if not isinstance(obj, QWidget):
+            continue
+        try:
+            obj.setLayoutDirection(direction)
+        except Exception:
+            pass
+        if isinstance(obj, QLabel):
+            raw = obj.property("havocBaseAlignment")
+            if raw is None:
+                raw = int(obj.alignment().value)
+                obj.setProperty("havocBaseAlignment", raw)
+            try:
+                base = Qt.Alignment(raw)
+                aligned = QStyle.visualAlignment(direction, base)
+                if obj.alignment() != aligned:
+                    obj.setAlignment(aligned)
+            except Exception:
+                pass
+        try:
+            obj.updateGeometry()
+        except Exception:
+            pass
+
+
 def apply_language_ui(app, root: QObject | None = None) -> None:
     """Apply layout direction (RTL for Arabic/Hebrew) and script fonts."""
     lang = get_language()
@@ -180,6 +222,10 @@ def apply_language_ui(app, root: QObject | None = None) -> None:
             root.setFont(font)
         except Exception:
             pass
+    if app is not None:
+        _apply_direction(app, direction)
+    if isinstance(root, QObject):
+        _apply_direction(root, direction)
     if app is not None:
         _retranslate_widgets_heuristic(app)
     if isinstance(root, QObject):

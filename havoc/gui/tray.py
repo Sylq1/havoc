@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-from ..i18n import tr
+from ..i18n import is_rtl, tr
 from .icon import make_app_icon
 
 
@@ -16,6 +17,7 @@ class HavocTray(QSystemTrayIcon):
         self.ctx = ctx
         self.setToolTip(tr("Havoc — live meme soundboard"))
         menu = QMenu()
+        menu.setLayoutDirection(Qt.RightToLeft if is_rtl() else Qt.LeftToRight)
         self.show_action = QAction(tr("Open Havoc"), menu)
         self.show_action.triggered.connect(self._restore)
         menu.addAction(self.show_action)
@@ -46,6 +48,7 @@ class HavocTray(QSystemTrayIcon):
         self.window_ref.force_quit()
 
     def retranslate(self) -> None:
+        self._menu.setLayoutDirection(Qt.RightToLeft if is_rtl() else Qt.LeftToRight)
         self.setToolTip(tr("Havoc — live meme soundboard"))
         self.show_action.setText(tr("Open Havoc"))
         self.panic_action.setText(tr("Panic mute (silence output)"))

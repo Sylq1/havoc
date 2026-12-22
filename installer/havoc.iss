@@ -1,7 +1,7 @@
 ; Havoc Windows installer (Inno Setup 6.3+ / 7).
 ;
 ; Build from the repository root:
-;   ISCC.exe /DAppVersion=1.1.1 /DStageDir=C:\path\to\havoc installer\havoc.iss
+;   ISCC.exe /DAppVersion=1.1.2 /DStageDir=C:\path\to\havoc installer\havoc.iss
 ; Output: dist\installer\Havoc-Setup-<version>.exe
 ;
 ; The installer:
@@ -23,7 +23,7 @@
 ;     (Hindi uses the English wizard with Hindi options).
 
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #ifndef StageDir
   #define StageDir ".."
@@ -110,36 +110,36 @@ UninstallShortcut=Uninstall Havoc
 TaskVBCable=Install VB-Cable virtual audio cable if it is missing (free donationware from VB-Audio, origin www.vb-cable.com; downloads from vb-audio.com)
 TaskAudioDevice=Audio device:
 StatusWritePermissions=Setting write permissions for the Havoc data folder...
-nl.UninstallShortcut=Verwijderen Havoc
-nl.TaskVBCable=Installeer de virtuele audiokabel VB-Cable als deze ontbreekt (gratis donatiesoftware van VB-Audio, Origin www.vb-cable.com; downloads van vb-audio.com)
+nl.UninstallShortcut=Havoc verwijderen
+nl.TaskVBCable=Installeer de virtuele audiokabel VB-Cable als deze ontbreekt (gratis donatiesoftware van VB-Audio, www.vb-cable.com; downloads van vb-audio.com)
 nl.TaskAudioDevice=Audioapparaat:
 nl.StatusWritePermissions=Schrijfrechten instellen voor de gegevensmap Havoc...
 fr.UninstallShortcut=Désinstaller Havoc
-fr.TaskVBCable=Installez le câble audio virtuel VB-Cable s'il est manquant (logiciel gratuit avec don de VB-Audio, origine www.vb-cable.com ; téléchargements depuis vb-audio.com)
+fr.TaskVBCable=Installez le câble audio virtuel VB-Cable s'il est manquant (logiciel gratuit financé par des dons de VB-Audio, origine www.vb-cable.com ; téléchargements depuis vb-audio.com)
 fr.TaskAudioDevice=Dispositif audio :
 fr.StatusWritePermissions=Définition des autorisations d'écriture pour le dossier de données Havoc...
-de.UninstallShortcut=Deinstallieren Havoc
-de.TaskVBCable=Installieren Sie das virtuelle Audiokabel VB-Cable, falls es fehlt (kostenlose Spendenware von VB-Audio, Origin www.vb-cable.com; Downloads von vb-audio.com).
+de.UninstallShortcut=Havoc deinstallieren
+de.TaskVBCable=Installieren Sie das virtuelle Audiokabel VB-Cable, falls es fehlt (kostenlose Spendenware von VB-Audio, www.vb-cable.com; Downloads von vb-audio.com).
 de.TaskAudioDevice=Audiogerät:
 de.StatusWritePermissions=Schreibberechtigungen für den Datenordner Havoc festlegen...
 es.UninstallShortcut=Desinstalar Havoc
-es.TaskVBCable=Instala el cable de audio virtual VB-Cable si no está instalado (software gratuito de donación de VB-Audio, origin www.vb-cable.com; descargas de vb-audio.com).
+es.TaskVBCable=Instala el cable de audio virtual VB-Cable si no está instalado (software gratuito de donación de VB-Audio, origen www.vb-cable.com; descargas de vb-audio.com).
 es.TaskAudioDevice=Dispositivo de audio:
 es.StatusWritePermissions=Configurar permisos de escritura para la carpeta de datos Havoc...
 it.UninstallShortcut=Disinstalla Havoc
-it.TaskVBCable=Installa il cavo audio virtuale VB-Cable se manca (software gratuito donazione da VB-Audio, origine www.vb-cable.com; download da vb-audio.com)
+it.TaskVBCable=Installa il cavo audio virtuale VB-Cable se manca (software gratuito con donazioni di VB-Audio, origine www.vb-cable.com; download da vb-audio.com)
 it.TaskAudioDevice=Dispositivo audio:
 it.StatusWritePermissions=Impostazione dei permessi di scrittura per la cartella dati Havoc...
 pt.UninstallShortcut=Desinstalar Havoc
-pt.TaskVBCable=Instale o VB-Cable Virtual Audio Cable se estiver em falta (software gratuito para donativos disponível em VB-Audio, origem www.vb-cable.com; downloads em vb-audio.com)
+pt.TaskVBCable=Instale o VB-Cable Virtual Audio Cable se estiver em falta (software gratuito de donativos da VB-Audio, origem www.vb-cable.com; downloads em vb-audio.com)
 pt.TaskAudioDevice=Dispositivo de áudio:
 pt.StatusWritePermissions=Definir permissões de escrita para a pasta de dados Havoc...
 pt_br.UninstallShortcut=Desinstalar Havoc
-pt_br.TaskVBCable=Instale o VB-Cable Virtual Audio Cable se ele estiver faltando (software gratuito para doações disponível em VB-Audio, origem www.vb-cable.com; downloads em vb-audio.com)
+pt_br.TaskVBCable=Instale o VB-Cable Virtual Audio Cable se ele estiver faltando (software gratuito de doações da VB-Audio, origem www.vb-cable.com; downloads em vb-audio.com)
 pt_br.TaskAudioDevice=Dispositivo de áudio:
 pt_br.StatusWritePermissions=Definindo permissões de escrita para a pasta de dados Havoc...
 pl.UninstallShortcut=Odinstaluj Havoc
-pl.TaskVBCable=Zainstaluj wirtualny kabel audio VB-Cable, jeśli go brakuje (darmowe oprogramowanie do pobrania z VB-Audio, origin www.vb-cable.com; pliki do pobrania z vb-audio.com)
+pl.TaskVBCable=Zainstaluj wirtualny kabel audio VB-Cable, jeśli go brakuje (darmowe oprogramowanie od VB-Audio, źródło www.vb-cable.com; pliki do pobrania z vb-audio.com)
 pl.TaskAudioDevice=Urządzenie audio:
 pl.StatusWritePermissions=Ustawianie uprawnień zapisu dla folderu danych Havoc...
 cs.UninstallShortcut=Odinstalovat Havoc
@@ -211,19 +211,19 @@ uk.TaskVBCable=Встановіть віртуальний аудіокабел�
 uk.TaskAudioDevice=Аудіопристрій:
 uk.StatusWritePermissions=Налаштування прав запису для папки даних Havoc...
 ru.UninstallShortcut=Удалить Havoc
-ru.TaskVBCable=Установите VB-Cable virtual audio cable, если он отсутствует (бесплатное ПО, распространяемое пожертвованиями, доступно с VB-Audio, Origin www.vb-cable.com; можно скачать с vb-audio.com).
+ru.TaskVBCable=Установите виртуальный аудиокабель VB-Cable, если он отсутствует (бесплатное ПО, распространяемое за счёт пожертвований, от VB-Audio, источник www.vb-cable.com; скачать можно с vb-audio.com).
 ru.TaskAudioDevice=Аудиоустройство:
 ru.StatusWritePermissions=Настройка прав доступа на запись для папки данных Havoc...
 tr.UninstallShortcut=Kaldır Havoc
 tr.TaskVBCable=Eksikse VB-Cable sanal ses kablosunu yükleyin (VB-Audio adresinden ücretsiz bağış yazılımı, kaynak www.vb-cable.com; indirmeler vb-audio.com adresinden yapılabilir)
 tr.TaskAudioDevice=Ses cihazı:
 tr.StatusWritePermissions=Havoc veri klasörü için yazma izinleri ayarlanıyor...
-ar.UninstallShortcut=إلغاء التثبيت Havoc
-ar.TaskVBCable=قم بتثبيت برنامج VB-Cable virtual audio cable إذا كان مفقودًا (برنامج مجاني للتبرع من VB-Audio، أوريجين www.vb-cable.com؛ التنزيلات من vb-audio.com)
+ar.UninstallShortcut=إلغاء تثبيت Havoc
+ar.TaskVBCable=قم بتثبيت كبل الصوت الظاهري VB-Cable إذا كان مفقودًا (برنامج مجاني للتبرع من VB-Audio، المصدر www.vb-cable.com؛ التنزيلات من vb-audio.com)
 ar.TaskAudioDevice=جهاز صوتي:
 ar.StatusWritePermissions=ضبط أذونات الكتابة لمجلد البيانات Havoc...
-he.UninstallShortcut=הסר התקנה Havoc
-he.TaskVBCable=התקן כבל שמע וירטואלי VB-Cable אם הוא חסר (תוכנה לתרומה חינמית מ- VB-Audio, מקור www.vb-cable.com; הורדות מ- vb-audio.com)
+he.UninstallShortcut=הסרת Havoc
+he.TaskVBCable=התקן כבל שמע וירטואלי VB-Cable אם הוא חסר (תוכנה חינמית לתרומות מ- VB-Audio, מקור www.vb-cable.com; הורדות מ- vb-audio.com)
 he.TaskAudioDevice=התקן שמע:
 he.StatusWritePermissions=הגדרת הרשאות כתיבה עבור תיקיית הנתונים Havoc...
 hi.UninstallShortcut=अनइंस्टॉल करें Havoc
@@ -250,8 +250,8 @@ ja.UninstallShortcut=アンインストール Havoc
 ja.TaskVBCable=VB-Cable仮想オーディオケーブルがインストールされていない場合はインストールしてください（VB-Audioからの無料寄付ウェア、www.vb-cable.comから入手、vb-audio.comからダウンロード可能）。
 ja.TaskAudioDevice=オーディオ機器:
 ja.StatusWritePermissions=Havocデータフォルダの書き込み権限を設定しています...
-ko.UninstallShortcut=제거 Havoc
-ko.TaskVBCable=가상 오디오 케이블이 설치되어 있지 않으면 VB-Cable을 설치하세요(VB-Audio에서 무료로 제공되는 기부형 소프트웨어, www.vb-cable.com에서 시작, vb-audio.com에서 다운로드 가능).
+ko.UninstallShortcut=Havoc 제거
+ko.TaskVBCable=가상 오디오 케이블이 설치되어 있지 않으면 VB-Cable을 설치하세요(VB-Audio에서 무료로 제공되는 기부형 소프트웨어, 출처 www.vb-cable.com, vb-audio.com에서 다운로드 가능).
 ko.TaskAudioDevice=오디오 장치:
 ko.StatusWritePermissions=Havoc 데이터 폴더에 대한 쓰기 권한을 설정하는 중...
 zh_hans.UninstallShortcut=卸载 Havoc
@@ -259,9 +259,9 @@ zh_hans.TaskVBCable=如果缺少 VB-Cable 虚拟音频线，请安装（免费�
 zh_hans.TaskAudioDevice=音频设备：
 zh_hans.StatusWritePermissions=正在设置 Havoc 数据文件夹的写入权限...
 zh_hant.UninstallShortcut=卸載 Havoc
-zh_hant.TaskVBCable=如果缺少 VB-Cable 虛擬音訊線，請安裝（免費捐贈軟體，來自 VB-Audio，來源 www.vb-cable.com；可從 vb-audio.com 下載）
-zh_hant.TaskAudioDevice=音訊設備：
-zh_hant.StatusWritePermissions=正在設定 Havoc 資料資料夾的寫入權限...
+zh_hant.TaskVBCable=如果缺少 VB-Cable 虛擬音訊纜線，請安裝（免費捐贈軟體，來自 VB-Audio，來源 www.vb-cable.com；可從 vb-audio.com 下載）
+zh_hant.TaskAudioDevice=音訊裝置：
+zh_hant.StatusWritePermissions=正在設定 Havoc 資料夾的寫入權限...
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

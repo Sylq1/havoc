@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 from ..history import SOURCE_ICONS
 from ..i18n import tr
 from . import theme
-from .widgets import MeterBar, fmt_db
+from .widgets import MeterBar, WrapLabel, fmt_db
 
 
 class DashboardPage(QWidget):
@@ -54,7 +54,7 @@ class DashboardPage(QWidget):
         row.addWidget(self.voice_meter, 1)
         row.addWidget(self.out_meter, 1)
         mc.addLayout(row)
-        self.status_line = QLabel(tr("Audio: stopped"))
+        self.status_line = WrapLabel(tr("Audio: stopped"))
         self.status_line.setObjectName("Hint")
         mc.addWidget(self.status_line)
         root.addWidget(meters_card)
@@ -68,7 +68,7 @@ class DashboardPage(QWidget):
         tl = QVBoxLayout(tr_card)
         tl.setContentsMargins(14, 12, 14, 12)
         tl.setSpacing(7)
-        tr_title = QLabel(tr("SPEECH RECOGNITION  ·  VOSK OFFLINE"))
+        tr_title = WrapLabel(tr("SPEECH RECOGNITION  ·  VOSK OFFLINE"))
         tr_title.setObjectName("SectionTitle")
         tl.addWidget(tr_title)
         self.vosk_label = QLabel(tr("Speech: off"))
@@ -87,25 +87,27 @@ class DashboardPage(QWidget):
         hl = QVBoxLayout(hist_card)
         hl.setContentsMargins(14, 12, 14, 12)
         hl.setSpacing(7)
-        head = QHBoxLayout()
         htitle = QLabel(tr("RECENT TRIGGERS"))
         htitle.setObjectName("SectionTitle")
-        head.addWidget(htitle, 1)
+        hl.addWidget(htitle)
+        action_row = QHBoxLayout()
+        action_row.setSpacing(8)
+        action_row.addStretch(1)
         self.replay_btn = QPushButton(tr("▶ Replay"))
         self.replay_btn.setObjectName("GhostButton")
         self.replay_btn.setToolTip(tr("Play the selected sound again (ignores cooldowns)"))
         self.replay_btn.clicked.connect(self._replay_selected)
-        head.addWidget(self.replay_btn)
+        action_row.addWidget(self.replay_btn)
         self.undo_btn = QPushButton(tr("↶ Undo"))
         self.undo_btn.setObjectName("GhostButton")
         self.undo_btn.setToolTip(tr("Stop the selected trigger's sound and mark it as undone"))
         self.undo_btn.clicked.connect(self._undo_selected)
-        head.addWidget(self.undo_btn)
+        action_row.addWidget(self.undo_btn)
         self.clear_btn = QPushButton(tr("Clear"))
         self.clear_btn.setObjectName("GhostButton")
         self.clear_btn.clicked.connect(self._clear_history)
-        head.addWidget(self.clear_btn)
-        hl.addLayout(head)
+        action_row.addWidget(self.clear_btn)
+        hl.addLayout(action_row)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
             [tr("Time"), tr("Sound"), tr("Source"), tr("Matched"), tr("Gain")]
@@ -117,6 +119,7 @@ class DashboardPage(QWidget):
         self.table.setShowGrid(False)
         self.table.setAlternatingRowColors(True)
         hh = self.table.horizontalHeader()
+        hh.setMinimumSectionSize(52)
         hh.setSectionResizeMode(0, QHeaderView.ResizeToContents)
         hh.setSectionResizeMode(1, QHeaderView.Stretch)
         hh.setSectionResizeMode(2, QHeaderView.ResizeToContents)
@@ -125,9 +128,8 @@ class DashboardPage(QWidget):
         self.table.itemSelectionChanged.connect(self._on_selection)
         self.table.cellDoubleClicked.connect(lambda *_: self._replay_selected())
         hl.addWidget(self.table, 1)
-        self.empty_hist = QLabel(tr("No triggers yet. Press a hotkey, click a sound or say a trigger word."))
+        self.empty_hist = WrapLabel(tr("No triggers yet. Press a hotkey, click a sound or say a trigger word."))
         self.empty_hist.setObjectName("Hint")
-        self.empty_hist.setWordWrap(True)
         hl.addWidget(self.empty_hist)
         body.addWidget(hist_card, 3)
         root.addLayout(body, 1)

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from ..hotkeys import HotkeyError, allocate_hotkey, canonical_hotkey, suggest_alternatives
 from ..i18n import tr
-from .widgets import HotkeyEdit, fmt_db
+from .widgets import HotkeyEdit, WrapLabel, fmt_db
 
 
 class SoundsPage(QWidget):
@@ -45,9 +45,8 @@ class SoundsPage(QWidget):
         title = QLabel(tr("SOUNDS"))
         title.setObjectName("PageTitle")
         left.addWidget(title)
-        hint = QLabel(tr("Pick a sound to edit its hotkey, volume trim, cooldown and on/off state."))
+        hint = WrapLabel(tr("Pick a sound to edit its hotkey, volume trim, cooldown and on/off state."))
         hint.setObjectName("Hint")
-        hint.setWordWrap(True)
         left.addWidget(hint)
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("Search sounds…"))
@@ -57,7 +56,7 @@ class SoundsPage(QWidget):
         self.list.setMinimumWidth(250)
         self.list.currentItemChanged.connect(self._on_item_changed)
         left.addWidget(self.list, 1)
-        self.count_label = QLabel("")
+        self.count_label = WrapLabel("")
         self.count_label.setObjectName("Hint")
         left.addWidget(self.count_label)
         root.addLayout(left, 0)
@@ -74,12 +73,13 @@ class SoundsPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         form_host = QWidget()
         form = QFormLayout(form_host)
         form.setContentsMargins(2, 2, 8, 2)
         form.setSpacing(9)
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
 
         hk_row = QHBoxLayout()
         hk_row.setSpacing(6)
@@ -98,9 +98,8 @@ class SoundsPage(QWidget):
         self.free_hotkey_btn.clicked.connect(self._use_free_hotkey)
         hk_row.addWidget(self.free_hotkey_btn)
         form.addRow(tr("Hotkey"), hk_row)
-        self.hotkey_warn = QLabel("")
+        self.hotkey_warn = WrapLabel("")
         self.hotkey_warn.setObjectName("Hint")
-        self.hotkey_warn.setWordWrap(True)
         self.hotkey_warn.setStyleSheet("color: #fbbf24;")
         form.addRow("", self.hotkey_warn)
 
@@ -117,15 +116,13 @@ class SoundsPage(QWidget):
         self.enabled_check = QCheckBox(tr("Sound is enabled (hotkey, voice and scream triggers)"))
         form.addRow(tr("Enabled"), self.enabled_check)
 
-        self.fixed_label = QLabel("")
+        self.fixed_label = WrapLabel("")
         self.fixed_label.setObjectName("Hint")
-        self.fixed_label.setWordWrap(False)
         self.fixed_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         form.addRow(tr("Built-in preset"), self.fixed_label)
 
-        self.info_label = QLabel("")
+        self.info_label = WrapLabel("")
         self.info_label.setObjectName("Hint")
-        self.info_label.setWordWrap(True)
         self.info_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         form.addRow(tr("Audio"), self.info_label)
 
@@ -150,17 +147,16 @@ class SoundsPage(QWidget):
         buttons.addStretch(1)
         ec.addLayout(buttons)
 
-        self.save_status = QLabel("")
+        self.save_status = WrapLabel("")
         self.save_status.setObjectName("Hint")
         ec.addWidget(self.save_status)
-        pro_hint = QLabel(
+        pro_hint = WrapLabel(
             tr(
                 "The trigger words, overlap rule and scream flag of the built-in sounds are fixed in the free edition. "
                 "Custom triggers, your own sounds and custom packs are planned for Havoc Pro."
             )
         )
         pro_hint.setObjectName("Hint")
-        pro_hint.setWordWrap(True)
         ec.addWidget(pro_hint)
         self.editor_card.setEnabled(False)
         root.addWidget(self.editor_card, 1)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -36,6 +36,50 @@ def fmt_db(value: float) -> str:
     return f"{value:+.1f} dB" if value > 0 else f"{value:.1f} dB"
 
 
+class WrapLabel(QLabel):
+    """Word-wrapped label that keeps enough height in Qt layouts.
+
+    Qt layouts ignore ``heightForWidth`` for wrapped QLabels in several
+    containers (QFormLayout, QHBoxLayout, scroll areas), which clips long
+    translations.  This label updates its minimum height from the actual width
+    whenever the text, font, style or width changes.
+    """
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+
+    def _sync_height(self) -> None:
+        width = self.contentsRect().width()
+        if width <= 0 or not self.wordWrap() or not self.text():
+            return
+        needed = self.heightForWidth(width)
+        if needed <= 0:
+            return
+        # Style-sheet padding/borders (e.g. QLabel#Banner) are not part of
+        # heightForWidth(); add them so the text area keeps its full height.
+        extra = max(0, self.sizeHint().height() - self.fontMetrics().height() - 2)
+        needed += extra
+        if self.minimumHeight() != needed:
+            self.setMinimumHeight(needed)
+            self.updateGeometry()
+
+    def setText(self, text: str) -> None:  # noqa: N802 (Qt naming)
+        super().setText(text)
+        self._sync_height()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._sync_height()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if event.type() in (QEvent.FontChange, QEvent.StyleChange, QEvent.LayoutDirectionChange):
+            self._sync_height()
+
+
+
 class MeterBar(QWidget):
     """Horizontal dB meter (-60..0 dBFS) with peak marker and numeric readout."""
 
@@ -45,7 +89,7 @@ class MeterBar(QWidget):
         self._value = -120.0
         self._peak = -120.0
         self._smooth_peak = -120.0
-        self.setMinimumHeight(46)
+        self.setMinimumHeight(54)
         self.setMinimumWidth(200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
@@ -59,7 +103,7 @@ class MeterBar(QWidget):
         self.update()
 
     def sizeHint(self) -> QSize:
-        return QSize(260, 48)
+        return QSize(260, 54)
 
     @staticmethod
     def _frac(db: float) -> float:
@@ -76,9 +120,10 @@ class MeterBar(QWidget):
         p.setFont(f)
         rtl = self.layoutDirection() == Qt.RightToLeft
         p.setPen(QColor(theme.MUTED))
-        title_rect = QRectF(70 if rtl else 0, 0, w - 70, 16)
+        title_rect = QRectF(70 if rtl else 0, 0, max(1, w - 70), 16)
         title_align = (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter
-        p.drawText(title_rect, title_align, self.title.upper())
+        title_text = QFontMetrics(f).elidedText(self.title.upper(), Qt.ElideRight, max(20, int(w - 74)))
+        p.drawText(title_rect, title_align, title_text)
         f.setBold(False)
         p.setFont(f)
         col = QColor(theme.GREEN if self._value < -9 else (theme.AMBER if self._value < -3 else theme.RED))
@@ -89,7 +134,7 @@ class MeterBar(QWidget):
         p.drawText(value_rect, value_align, text)
         # Bar
         top = 20.0
-        bar_h = 18.0
+        bar_h = 16.0
         bar = QRectF(0, top, w, bar_h)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(theme.SURFACE))
@@ -122,7 +167,7 @@ class MeterBar(QWidget):
         for db, label in ((-60, "-60"), (-36, "-36"), (-24, "-24"), (-12, "-12"), (0, "0 dB")):
             x = w * self._frac(db)
             align = Qt.AlignLeft if db == -60 else (Qt.AlignRight if db == 0 else Qt.AlignHCenter)
-            p.drawText(QRectF(x - 16, top + bar_h + 1, 32, 12), align | Qt.AlignVCenter, label)
+            p.drawText(QRectF(x - 16, top + bar_h + 2, 32, 12), align | Qt.AlignVCenter, label)
         p.end()
 
 

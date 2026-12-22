@@ -25,7 +25,7 @@ sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
 at a matched volume. You can hear everything on your headphones with the monitor output.
 
-This is **Havoc Free 1.1.1**: 32 original sounds in 4 built-in packs, one active pack at a
+This is **Havoc Free 1.1.2**: 32 original sounds in 4 built-in packs, one active pack at a
 time, with editable hotkeys, volume trim, cooldown and on/off per sound, in **39 UI
 languages**. It runs **fully
 locally** and free of charge: Python + PySide6, `sounddevice` + NumPy + SciPy for audio,
@@ -123,7 +123,7 @@ Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简�
 
 ### Free edition vs. upcoming Havoc Pro
 
-| Free 1.1.1 | Havoc Pro (coming soon, separate paid edition) |
+| Free 1.1.2 | Havoc Pro (coming soon, separate paid edition) |
 | --- | --- |
 | 32 built-in sounds in 4 packs | Add your own MP3 / WAV / OGG / FLAC sounds |
 | One active pack at a time | Multiple active packs at once |
@@ -205,7 +205,7 @@ To build the installer locally, install [Inno Setup](https://jrsoftware.org/isdl
 newer and run this from the repository root after `build_exe.bat`:
 
 ```bat
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.1 installer\havoc.iss
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.2 installer\havoc.iss
 ```
 
 **Run from source without building an EXE:**
@@ -376,7 +376,7 @@ The EXE is not code-signed (certificates cost money). Choose *More info → Run 
 can also build `Havoc.exe` yourself from this source with `build_exe.bat`.
 
 **Can I use my own memes in the free edition?**
-Not in version 1.1.1. The free edition ships the 32 original sounds in 4 built-in packs and
+Not in version 1.1.2. The free edition ships the 32 original sounds in 4 built-in packs and
 does not import your own audio files. Adding your own sounds and custom packs is planned
 for the upcoming paid Havoc Pro edition. Do not replace the built-in pack files by hand;
 only the built-in library is supported in the free edition.

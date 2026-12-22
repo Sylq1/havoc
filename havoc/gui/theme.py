@@ -39,6 +39,10 @@ QWidget#Sidebar {{
     background: {BG_2};
     border-right: 1px solid {BORDER};
 }}
+QWidget#Sidebar[rtl="true"] {{
+    border-right: none;
+    border-left: 1px solid {BORDER};
+}}
 QWidget#TopBar {{
     background: {BG_2};
     border-bottom: 1px solid {BORDER};
@@ -254,10 +258,6 @@ QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabl
     color: #64748b;
     background: {BG_2};
 }}
-QComboBox::drop-down {{
-    border: none;
-    width: 24px;
-}}
 QComboBox QAbstractItemView {{
     background: {CARD};
     border: 1px solid {BORDER_LIGHT};
@@ -328,6 +328,10 @@ QListWidget::item {{
 QListWidget::item:selected {{
     background: rgba(34, 211, 238, 0.16);
     border-left: 3px solid {ACCENT};
+}}
+QListWidget[rtl="true"]::item:selected {{
+    border-left: none;
+    border-right: 3px solid {ACCENT};
 }}
 QHeaderView::section {{
     background: {BG_2};

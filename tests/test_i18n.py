@@ -349,6 +349,139 @@ class TestSettingsAndLiveSwitch:
         assert labels == [LANGUAGE_NAMES[c] for c in LANGUAGES]
 
 
+class TestLayoutAndTranslationRegression:
+    def test_wrap_label_keeps_enough_height(self, qapp):
+        from havoc.gui.widgets import WrapLabel
+
+        label = WrapLabel(
+            "Klik op een geluid of druk op de sneltoets. Wissel van pakket via de keuzelijst."
+        )
+        label.resize(190, 20)
+        label.show()
+        qapp.processEvents()
+        assert label.wordWrap()
+        assert label.minimumHeight() >= label.fontMetrics().height()
+        assert label.minimumHeight() >= label.heightForWidth(label.contentsRect().width()) - 2
+        label.hide()
+        label.deleteLater()
+
+    def test_group_box_titles_are_translated(self, window, ctx, fake_hotkeys, qapp):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QGroupBox
+
+        from havoc.i18n_qt import apply_language_ui
+
+        set_language("nl")
+        apply_language_ui(qapp, window)
+        window.retranslate()
+        qapp.processEvents()
+        titles = {box.title() for box in window.settings_page.findChildren(QGroupBox)}
+        assert {"AUDIO-APPARATEN", "SPRAAKHERKENNING", "SNELTOETSEN", "ALGEMEEN"} <= titles
+        assert not titles & {"AUDIO DEVICES", "SPEECH RECOGNITION", "HOTKEYS", "GENERAL"}
+        for box in window.settings_page.findChildren(QGroupBox):
+            assert box.layoutDirection() == Qt.LeftToRight
+
+    def test_rtl_sidebar_property_and_theme_rules(self, window, ctx, fake_hotkeys, qapp):
+        from PySide6.QtCore import Qt
+
+        from havoc.gui import theme
+        from havoc.i18n_qt import apply_language_ui
+
+        set_language("ar")
+        apply_language_ui(qapp, window)
+        window.retranslate()
+        qapp.processEvents()
+        assert window.layoutDirection() == Qt.RightToLeft
+        assert window.sidebar.property("rtl") == "true"
+        assert '[rtl="true"]' in theme.QSS
+        assert "Sidebar[rtl=\"true\"]" in theme.QSS
+        # All list widgets follow the mirrored border styling.
+        from PySide6.QtWidgets import QListWidget
+
+        for lst in window.findChildren(QListWidget):
+            assert lst.property("rtl") == "true"
+
+    def test_new_group_titles_exist_in_all_main_languages(self):
+        main = ("nl", "fr", "de", "es", "it", "pt", "pl", "tr", "ru", "ar", "ja", "ko", "zh_hans", "zh_hant")
+        for lang in main:
+            table = TRANSLATIONS[lang]
+            for key in ("AUDIO DEVICES", "SPEECH RECOGNITION"):
+                assert table[key] != key, (lang, key)
+            for key in ("GENERAL", "HOTKEYS"):
+                assert table[key].strip(), (lang, key)
+
+    @pytest.mark.parametrize("lang,key,expected", [
+        ("nl", "Use free key", "Vrije toets gebruiken"),
+        ("nl", "Gain", "Versterking"),
+        ("fr", "Gain", "Gain"),
+        ("fr", "Cooldown", "Délai"),
+        ("de", "Manual", "Manuell"),
+        ("de", "Quit Havoc", "Havoc beenden"),
+        ("es", "No trigger words", "Sin palabras de activación"),
+        ("es", "Play", "Reproducir"),
+        ("it", "Clear", "Cancella"),
+        ("it", "Play", "Riproduci"),
+        ("it", "⛔ PANIC MUTE", "⛔ MUTE EMERGENZA"),
+        ("pt", "Clear", "Limpar"),
+        ("pt", "Tray", "Área de notificação"),
+        ("pl", "Play", "Odtwórz"),
+        ("pl", "Speech", "Mowa"),
+        ("tr", "Cooldown", "Bekleme süresi"),
+        ("tr", "Soundboard", "Ses panosu"),
+        ("ru", "Clear", "Очистить"),
+        ("ru", "Play", "Воспроизвести"),
+        ("ru", "Tray", "Системный трей"),
+        ("ar", "Audio", "الصوت"),
+        ("ar", "Speech", "الكلام"),
+        ("ar", "Tray", "شريط النظام"),
+        ("ja", "Play", "再生"),
+        ("ja", "taken", "使用中"),
+        ("ja", "on", "オン"),
+        ("ko", "Clear", "지우기"),
+        ("ko", "Tray", "트레이"),
+        ("ko", "Speech", "음성"),
+        ("zh_hans", "Speech", "语音"),
+        ("zh_hans", "taken", "已占用"),
+        ("zh_hans", "Cooldown", "冷却时间"),
+        ("zh_hant", "Data folder", "資料夾"),
+        ("zh_hant", "Cooldown", "冷卻時間"),
+        ("zh_hant", "off", "關閉"),
+    ])
+    def test_reviewed_translations(self, lang, key, expected):
+        assert TRANSLATIONS[lang][key] == expected
+
+    def test_no_machine_literal_regressions_in_main_languages(self):
+        bad = {
+            ("it", "Clear"): "Chiaro",
+            ("pt", "Clear"): "Claro",
+            ("pl", "Clear"): "Jasne",
+            ("ru", "Clear"): "Прозрачный",
+            ("ar", "Clear"): "واضح",
+            ("ko", "Clear"): "분명한",
+            ("it", "Play"): "Giocare",
+            ("pt", "Play"): "Brincadeira",
+            ("pl", "Play"): "Grać",
+            ("ru", "Play"): "Играть",
+            ("ar", "Play"): "يلعب",
+            ("ja", "Play"): "遊ぶ",
+            ("ko", "Play"): "놀다",
+            ("de", "Manual"): "Handbuch",
+            ("pl", "Manual"): "Podręcznik",
+            ("ru", "Manual"): "Руководство",
+            ("ar", "Audio"): "صوتي",
+            ("ar", "Cooldown"): "ترطيب",
+            ("tr", "Cooldown"): "Sakin ol",
+            ("ru", "Re-download model"): "Модель повторной загрузки",
+            ("zh_hant", "Data folder"): "資料資料夾",
+            ("ja", "taken"): "撮影済み",
+            ("ko", "Tray"): "쟁반",
+            ("ar", "Tray"): "صينية",
+            ("ko", "HAVOC FREE · HAVOC PRO"): "해복 프리 · 해복 프로",
+        }
+        for (lang, key), wrong in bad.items():
+            assert TRANSLATIONS[lang][key] != wrong, (lang, key)
+
+
 class TestInstaller:
     @pytest.fixture(scope="class")
     def iss(self):
@@ -416,6 +549,12 @@ class TestInstaller:
         assert "{cm:TaskAudioDevice}" in iss
         assert "{cm:StatusWritePermissions}" in iss
         assert '{cm:LaunchProgram,Havoc}' in iss
+
+    def test_fixed_main_installer_messages(self, iss):
+        assert "nl.UninstallShortcut=Havoc verwijderen" in iss
+        assert "de.UninstallShortcut=Havoc deinstallieren" in iss
+        assert "ko.UninstallShortcut=Havoc 제거" in iss
+        assert "資料資料夾" not in iss
 
     def test_public_repo_has_no_private_references(self):
         banned = ("havoc-pro-1.2", "HVPRO1-", "stripe.com", "STRIPE_SECRET")
