@@ -15,6 +15,13 @@ jobs:
         run: |
           set -euo pipefail
           cat .github/fixr6a.b64 .github/fixr6b.b64 > /tmp/fix.xz
+          python3 - <<'PY'
+p='/tmp/fix.xz'
+d=bytearray(open(p,'rb').read())
+d[104]=0x43
+d[105]=0x9f
+open(p,'wb').write(d)
+PY
           mkdir -p /tmp/fix
           xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
           git apply --unidiff-zero --check /tmp/fix/fix.patch
