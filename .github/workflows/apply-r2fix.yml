@@ -14,14 +14,14 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat .github/fixr4.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
+          cat .github/fixr5.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
           mkdir -p /tmp/fix
           xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
           git apply --check /tmp/fix/fix.patch
           git apply /tmp/fix/fix.patch
-          git rm .github/fixr4.b64
+          git rm .github/fixr5.b64
           git config user.name "Sylq1"
           git config user.email "Sylq1@users.noreply.github.com"
           git add -A
-          git commit -m "Keep RTL spinbox inner editor left-to-right"
+          git commit -m "Capture RTL spinbox diagnostics on Windows"
           git push origin HEAD:main
