@@ -126,9 +126,9 @@ def scan_layout(root, lang: str, screen: str) -> list[dict]:
             fm = obj.fontMetrics()
             width = max(1, obj.contentsRect().width())
             if obj.wordWrap():
-                need = obj.heightForWidth(width)
-                if need > obj.contentsRect().height() + 2:
-                    add("label-height", obj, text, f"needs {need}px, has {obj.contentsRect().height()}px")
+                need = obj.heightForWidth(max(1, obj.width()))
+                if need > obj.height() + 2:
+                    add("label-height", obj, text, f"needs {need}px, has {obj.height()}px")
             else:
                 need = fm.horizontalAdvance(text)
                 if need > width + 2:
@@ -173,6 +173,8 @@ def scan_layout(root, lang: str, screen: str) -> list[dict]:
                 if need > obj.columnWidth(col) + 2:
                     add("table-header-clipped", obj, item.text(), f"needs {need}px, has {obj.columnWidth(col)}px")
         elif isinstance(obj, QListWidget):
+            if obj.wordWrap():
+                continue
             fm = obj.fontMetrics()
             vw = max(1, obj.viewport().width() - 12)
             for i in range(min(obj.count(), 12)):

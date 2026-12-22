@@ -47,23 +47,33 @@ class WrapLabel(QLabel):
 
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
+        self._syncing = False
         self.setWordWrap(True)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
 
     def _sync_height(self) -> None:
-        width = self.contentsRect().width()
-        if width <= 0 or not self.wordWrap() or not self.text():
+        if self._syncing or not self.wordWrap():
             return
-        needed = self.heightForWidth(width)
-        if needed <= 0:
+        width = self.width()
+        if width <= 0:
             return
-        # Style-sheet padding/borders (e.g. QLabel#Banner) are not part of
-        # heightForWidth(); add them so the text area keeps its full height.
-        extra = max(0, self.sizeHint().height() - self.fontMetrics().height() - 2)
-        needed += extra
-        if self.minimumHeight() != needed:
-            self.setMinimumHeight(needed)
-            self.updateGeometry()
+        self._syncing = True
+        try:
+            # QLabel.heightForWidth() already includes style-sheet padding and
+            # borders, but it also returns at least minimumHeight().  Reset the
+            # previous minimum first so repeated resize events never add the
+            # padding again (that used to make labels grow without bound).
+            if self.minimumHeight() != 0:
+                self.setMinimumHeight(0)
+            needed = self.heightForWidth(width) if self.text() else 0
+            if needed < 0:
+                needed = 0
+            if self.minimumHeight() != needed or self.property("havocWrappedHeight") != needed:
+                self.setProperty("havocWrappedHeight", needed)
+                self.setMinimumHeight(needed)
+                self.updateGeometry()
+        finally:
+            self._syncing = False
 
     def setText(self, text: str) -> None:  # noqa: N802 (Qt naming)
         super().setText(text)

@@ -98,7 +98,7 @@ class MainWindow(QMainWindow):
         brand_text.setSpacing(0)
         app_title = QLabel(tr("HAVOC"))
         app_title.setObjectName("AppTitle")
-        tagline = QLabel(tr("LIVE MEME MIXER"))
+        tagline = WrapLabel(tr("LIVE MEME MIXER"))
         tagline.setObjectName("AppTagline")
         brand_text.addWidget(app_title)
         brand_text.addWidget(tagline)

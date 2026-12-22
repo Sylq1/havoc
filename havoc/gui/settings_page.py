@@ -193,6 +193,8 @@ class SettingsPage(QWidget):
         taken_row.setSpacing(8)
         self.taken_list = QListWidget()
         self.taken_list.setMaximumHeight(92)
+        self.taken_list.setWordWrap(True)
+        self.taken_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.taken_list.setToolTip(
             tr("Hotkeys that Windows refused because another app or game already owns them")
         )

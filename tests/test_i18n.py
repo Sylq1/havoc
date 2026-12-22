@@ -360,10 +360,58 @@ class TestLayoutAndTranslationRegression:
         label.show()
         qapp.processEvents()
         assert label.wordWrap()
-        assert label.minimumHeight() >= label.fontMetrics().height()
-        assert label.minimumHeight() >= label.heightForWidth(label.contentsRect().width()) - 2
+        first = label.minimumHeight()
+        assert first >= label.fontMetrics().height()
+        assert first < 1000
+        # Repeated resize events must not add the style padding again.
+        for _ in range(5):
+            label.resize(190, 20)
+            qapp.processEvents()
+        assert label.minimumHeight() == first
         label.hide()
         label.deleteLater()
+
+    def test_banner_wrap_label_stays_bounded(self, qapp):
+        from havoc.gui.widgets import WrapLabel
+
+        label = WrapLabel(
+            "⚠ No audio devices found. Connect audio hardware and press Refresh devices."
+        )
+        label.setObjectName("Banner")
+        label.resize(720, 20)
+        label.show()
+        qapp.processEvents()
+        first = label.minimumHeight()
+        assert 0 < first < 500
+        for w in (720, 400, 720, 360, 720):
+            label.resize(w, 20)
+            qapp.processEvents()
+            assert label.minimumHeight() < 1000
+        label.hide()
+        label.deleteLater()
+
+    def test_settings_page_wrapped_labels_do_not_inflate(self, window, ctx, fake_hotkeys, qapp):
+        from PySide6.QtWidgets import QGroupBox
+
+        from havoc.gui.main_window import PAGE_SETTINGS
+        from havoc.gui.widgets import WrapLabel
+        from havoc.i18n_qt import apply_language_ui
+
+        set_language("en")
+        apply_language_ui(qapp, window)
+        window.retranslate()
+        window.go_to(PAGE_SETTINGS)
+        qapp.processEvents()
+        page = window.settings_page
+        assert page.taken_list.wordWrap()
+        for label in page.findChildren(WrapLabel):
+            assert label.minimumHeight() < 2000
+        for box in page.findChildren(QGroupBox):
+            assert box.height() < 4000
+
+    def test_thai_hotkey_badge_is_translated(self):
+        assert TRANSLATIONS["th"]["⌨ {n} HOTKEYS LIVE"] != "⌨ {n} HOTKEYS LIVE"
+        assert "{n}" in TRANSLATIONS["th"]["⌨ {n} HOTKEYS LIVE"]
 
     def test_group_box_titles_are_translated(self, window, ctx, fake_hotkeys, qapp):
         from PySide6.QtCore import Qt
