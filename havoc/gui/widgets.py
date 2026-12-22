@@ -1,10 +1,8 @@
-"""Reusable Havoc widgets: dB meters, hotkey capture, sound cards, drop zone."""
+"""Reusable Havoc widgets: dB meters, hotkey capture, sound cards."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -28,7 +26,6 @@ from PySide6.QtWidgets import (
 )
 
 from ..hotkeys import HotkeyError, canonical_hotkey, parse_hotkey
-from ..normalization import SUPPORTED_EXTENSIONS
 from . import theme
 
 
@@ -236,7 +233,6 @@ class SoundCard(QFrame):
 
     play_requested = Signal(str)
     edit_requested = Signal(str)
-    remove_requested = Signal(str)
 
     def __init__(self, sound, has_audio: bool = True, taken_hotkey: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -265,7 +261,7 @@ class SoundCard(QFrame):
         self.edit_button = QPushButton("✎")
         self.edit_button.setObjectName("MiniButton")
         self.edit_button.setFixedSize(26, 24)
-        self.edit_button.setToolTip("Edit sound, triggers and hotkey")
+        self.edit_button.setToolTip("Edit hotkey, volume trim, cooldown and on/off")
         self.edit_button.clicked.connect(lambda: self.edit_requested.emit(self.sound_id))
         top.addWidget(self.edit_button)
         lay.addLayout(top)
@@ -314,7 +310,7 @@ class SoundCard(QFrame):
         extra = ("  · " + ", ".join(flags)) if flags else ""
         line = f"🎙 “{trig}”{more}{extra}" if trig else (extra.strip(" ·") or "no trigger words")
         if not has_audio:
-            line = "⚠ audio file missing — edit or remove"
+            line = "⚠ audio file missing — reinstall the pack"
         fm2 = QFontMetrics(self.trigger_label.font())
         self.trigger_label.setText(fm2.elidedText(line, Qt.ElideRight, max(140, self.width() - 26)))
         tip = [sound.title]
@@ -360,28 +356,21 @@ class SoundCard(QFrame):
         menu = QMenu(self)
         act_play = QAction("▶  Play", menu)
         act_edit = QAction("✎  Edit sound", menu)
-        act_remove = QAction("🗑  Remove from pack", menu)
         act_play.triggered.connect(lambda: self.play_requested.emit(self.sound_id))
         act_edit.triggered.connect(lambda: self.edit_requested.emit(self.sound_id))
-        act_remove.triggered.connect(lambda: self.remove_requested.emit(self.sound_id))
         menu.addAction(act_play)
         menu.addAction(act_edit)
-        menu.addSeparator()
-        menu.addAction(act_remove)
         menu.exec(self.mapToGlobal(pos))
 
 
 class SoundboardGrid(QWidget):
-    """Responsive grid of SoundCards with drag-and-drop for audio files."""
+    """Responsive grid of SoundCards."""
 
     play_requested = Signal(str)
     edit_requested = Signal(str)
-    remove_requested = Signal(str)
-    files_dropped = Signal(list)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setAcceptDrops(True)
         self._grid = _FlowGrid(self)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -412,7 +401,6 @@ class SoundboardGrid(QWidget):
             card = SoundCard(sound, has_audio=sound.id not in self._missing, taken_hotkey=bool(sound.hotkey and sound.hotkey in self._taken))
             card.play_requested.connect(self.play_requested)
             card.edit_requested.connect(self.edit_requested)
-            card.remove_requested.connect(self.remove_requested)
             self._cards[sound.id] = card
             self._order.append(sound.id)
         self._relayout()
@@ -430,35 +418,6 @@ class SoundboardGrid(QWidget):
     def set_playing_ids(self, playing: set[str]) -> None:
         for sid, card in self._cards.items():
             card.set_playing(sid in playing)
-
-    # ------------------------------------------------------------- drag/drop
-    @staticmethod
-    def _urls_to_audio(event) -> list[Path]:
-        paths: list[Path] = []
-        if not event.mimeData().hasUrls():
-            return paths
-        for url in event.mimeData().urls():
-            if url.isLocalFile():
-                p = Path(url.toLocalFile())
-                if p.suffix.lower() in SUPPORTED_EXTENSIONS:
-                    paths.append(p)
-        return paths
-
-    def dragEnterEvent(self, event) -> None:  # noqa: N802
-        if self._urls_to_audio(event):
-            event.acceptProposedAction()
-        else:
-            event.ignore()
-
-    def dragMoveEvent(self, event) -> None:  # noqa: N802
-        if self._urls_to_audio(event):
-            event.acceptProposedAction()
-
-    def dropEvent(self, event) -> None:  # noqa: N802
-        files = self._urls_to_audio(event)
-        if files:
-            event.acceptProposedAction()
-            self.files_dropped.emit(files)
 
 
 class _FlowGrid(QWidget):

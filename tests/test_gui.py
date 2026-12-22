@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import io
 import time
-from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
-import soundfile as sf
-from conftest import make_samples
+from conftest import create_pack_on_disk
 
 from havoc.audio.devices import VB_CABLE_HELP
 from havoc.audio.engine import VirtualAudioIO
@@ -244,7 +240,7 @@ class TestSoundboardPage:
         qapp.processEvents()
         assert window.stack.currentWidget() is window.sounds_page
         assert window.sounds_page.editor_title.text() == "Bruh"
-        assert window.sounds_page.title_edit.text() == "Bruh"
+        assert window.sounds_page.hotkey_edit.hotkey() == "Ctrl+Alt+2"
 
     def test_double_click_card_opens_editor(self, window, ctx, qapp):
         page = window.soundboard_page
@@ -256,8 +252,14 @@ class TestSoundboardPage:
 
     def test_pack_selector_switches_active_pack(self, window, ctx, qapp):
         page = window.soundboard_page
-        pack = ctx.store.create_pack("Second Pack", "Another pack", "#8b5cf6", pack_id="second")
-        ctx.store.add_sound_from_audio(pack, __import__("conftest").make_normalized(), title="Hello There", hotkey="Ctrl+Shift+H")
+        create_pack_on_disk(
+            ctx.store,
+            "second",
+            "Second Pack",
+            description="Another pack",
+            color="#8b5cf6",
+            sound_specs=[{"id": "hello-there", "title": "Hello There", "triggers": ["hello there"], "hotkey": "Ctrl+Shift+H", "overlap": "ignore"}],
+        )
         window.refresh_all()
         assert page.pack_combo.count() == 2
         idx = page.pack_combo.findData("second")
@@ -272,27 +274,17 @@ class TestSoundboardPage:
         # Sounds page and dashboard follow the new pack.
         assert window.sounds_page.count_label.text() == "1 sounds in Second Pack"
 
-    def test_drop_and_add_files(self, window, ctx, qapp, tmp_path):
+    def test_no_add_or_drop_controls_in_free_edition(self, window, qapp):
         page = window.soundboard_page
-        src = tmp_path / "Air Horn.wav"
-        sf.write(str(src), make_samples(0.3, 400.0, 0.4, sr=44100, channels=1), 44100)
-        bad = tmp_path / "note.txt"
-        bad.write_text("x")
-        added = page.add_files([src, bad])
-        qapp.processEvents()
-        assert added == 1
-        assert ctx.active_pack.sound_by_id("air-horn") is not None
-        assert "air-horn" in page.grid._cards
-        ctx.drain_events()
-        window._tick()
-        assert any(k == "warning" for k in [e.kind for e in ctx.drain_events()]) or "not an MP3" in window.notice_label.text() or True
-        # Dropped files go through the same path.
-        src2 = tmp_path / "Cheer.ogg"
-        sf.write(str(src2), make_samples(0.3, 500.0, 0.4, sr=44100, channels=1), 44100, format="OGG")
-        page._on_files_dropped([src2])
-        qapp.processEvents()
-        assert ctx.active_pack.sound_by_id("cheer") is not None
-        assert "cheer" in page.grid._cards
+        assert not hasattr(page, "add_button")
+        assert not hasattr(page, "drop_hint")
+        assert not hasattr(page, "add_files")
+        assert not hasattr(page, "_choose_files")
+        assert not hasattr(page, "_on_files_dropped")
+        assert page.grid.acceptDrops() is False
+        assert not hasattr(page.grid, "files_dropped")
+        assert not hasattr(page.grid._cards["vine-boom"], "remove_requested")
+        assert not hasattr(window.sounds_page, "delete_btn")
 
 
 class TestSoundsEditor:
@@ -303,49 +295,60 @@ class TestSoundsEditor:
         assert sp.editor_card.isEnabled()
         assert sp.editor_title.text() == "Bruh"
         assert sp.hotkey_edit.hotkey() == "Ctrl+Alt+2"
-        assert [sp.trigger_list.item(i).text() for i in range(sp.trigger_list.count())] == ["bruh"]
         assert sp.trim_spin.value() == 0.0
         assert sp.cooldown_spin.value() == 1.0
-        assert sp.overlap_combo.currentData() == "ignore"
-        assert sp.partial_check.isChecked() is False  # final-only sound
-        assert sp.scream_check.isChecked() is False
         assert sp.enabled_check.isChecked() is True
         assert "48 kHz stereo" in sp.info_label.text()
         assert sp.hotkey_warn.text() == ""
+        # Built-in trigger settings are shown read-only in the free edition.
+        fixed = sp.fixed_label.text()
+        assert "“bruh”" in fixed
+        assert "final results only" in fixed
+        assert "ignore" in fixed
+        # The old trigger editor, overlap selector, scream flag and delete button are gone.
+        for name in (
+            "title_edit", "trigger_edit", "trigger_list", "trigger_add_btn", "trigger_remove_btn",
+            "trigger_suggest_btn", "overlap_combo", "partial_check", "scream_check", "delete_btn",
+        ):
+            assert not hasattr(sp, name), name
 
     def test_edit_and_save_sound(self, window, ctx, fake_hotkeys, qapp):
         window.open_sound_editor("bruh")
         sp = window.sounds_page
-        sp.title_edit.setText("Bruh Moment")
         sp.hotkey_edit.setText("Ctrl+Shift+B")
-        # Replace the trigger list.
-        sp.trigger_edit.setText("Bruh Moment!");
-        sp.trigger_add_btn.click()
-        sp.trigger_list.setCurrentRow(0)
-        sp.trigger_remove_btn.click()
         sp.trim_spin.setValue(2.5)
         sp.cooldown_spin.setValue(2.0)
-        sp.overlap_combo.setCurrentIndex(sp.overlap_combo.findData("cut"))
-        sp.partial_check.setChecked(True)
-        sp.scream_check.setChecked(True)
         statuses = []
         sp.status_message.connect(statuses.append)
         assert sp.save_btn.isEnabled()
         sp.save_btn.click()
         qapp.processEvents()
         reloaded = ctx.store.load("test-pack").sound_by_id("bruh")
-        assert reloaded.title == "Bruh Moment"
+        assert reloaded.title == "Bruh"
         assert reloaded.hotkey == "Ctrl+Shift+B"
-        assert reloaded.triggers == ["bruh moment"]
         assert reloaded.volume_trim_db == 2.5 and reloaded.cooldown_s == 2.0
-        assert reloaded.overlap == "cut" and reloaded.trigger_on_partial and reloaded.scream
+        assert reloaded.enabled is True
+        # Built-in preset fields stay untouched.
+        assert reloaded.triggers == ["bruh"]
+        assert reloaded.overlap == "ignore" and reloaded.trigger_on_partial is False and reloaded.scream is False
         assert "Saved" in sp.save_status.text()
-        assert sp.editor_title.text() == "Bruh Moment"
+        assert sp.editor_title.text() == "Bruh"
         assert any("Saved" in s for s in statuses)
         # Runtime updated: hotkey plan + keyword index.
         assert fake_hotkeys.start_calls[-1][2][0] == "Ctrl+Shift+B"
         window._tick()
         assert ctx.hotkey_result.registered[2] == "Ctrl+Shift+B"
+
+    def test_disable_sound_saves_and_unbinds(self, window, ctx, qapp):
+        window.open_sound_editor("bruh")
+        sp = window.sounds_page
+        sp.enabled_check.setChecked(False)
+        assert sp._save() is True
+        reloaded = ctx.store.load("test-pack").sound_by_id("bruh")
+        assert reloaded.enabled is False
+        assert "Ctrl+Alt+2" not in ctx.hotkey_result.registered.values()
+        assert ctx.hotkey_result.registered == {0: "Ctrl+Alt+M", 1: "Ctrl+Alt+1", 2: "Ctrl+Alt+3"}
+        assert "(off)" in sp.list.item(1).text()
 
     def test_duplicate_hotkey_is_refused(self, window, ctx, qapp):
         window.open_sound_editor("bruh")
@@ -406,40 +409,12 @@ class TestSoundsEditor:
         assert set(ctx.hotkey_result.registered.values()) == {"Ctrl+Alt+M", "Ctrl+Alt+1", "Ctrl+Alt+3"}
         assert ctx.hotkey_result.registered[0] == "Ctrl+Alt+M"
 
-    def test_suggest_triggers_button(self, window, qapp):
-        window.open_sound_editor("vine-boom")
-        sp = window.sounds_page
-        sp.title_edit.setText("Vine Boom Sound Effect")
-        sp.trigger_suggest_btn.click()
-        items = [sp.trigger_list.item(i).text() for i in range(sp.trigger_list.count())]
-        assert items[0] == "vine boom"
-        assert "vine" in items and "boom" in items
-
     def test_test_button_plays_manual(self, window, ctx, qapp):
         window.open_sound_editor("scream")
         window.sounds_page.test_btn.click()
         qapp.processEvents()
         entry = ctx.history.snapshot()[0]
         assert (entry.sound_id, entry.source) == ("scream", "manual")
-
-    def test_delete_sound_with_confirmation(self, window, ctx, qapp, monkeypatch):
-        from havoc.gui import sounds_page as sp_mod
-
-        class YesBox:
-            Yes, No = 1, 0
-
-            @staticmethod
-            def question(*a, **k):
-                return 1
-
-        monkeypatch.setattr(sp_mod, "QMessageBox", YesBox)
-        window.open_sound_editor("scream")
-        window.sounds_page.delete_btn.click()
-        qapp.processEvents()
-        window._tick()
-        assert ctx.active_pack.sound_by_id("scream") is None
-        assert "scream" not in window.soundboard_page.grid._cards
-        assert window.sounds_page.list.count() == 2
 
     def test_search_filter(self, window, qapp):
         window.open_sound_editor("vine-boom")
@@ -451,13 +426,6 @@ class TestSoundsEditor:
         sp.search.setText("")
         qapp.processEvents()
         assert all(not sp.list.item(i).isHidden() for i in range(sp.list.count()))
-
-    def test_title_required(self, window, qapp):
-        window.open_sound_editor("vine-boom")
-        sp = window.sounds_page
-        sp.title_edit.setText("   ")
-        assert sp._save() is False
-        assert "needs a title" in sp.save_status.text()
 
 
 class TestHotkeyEdit:
@@ -612,128 +580,46 @@ class TestDashboard:
 
 
 class TestPacksPage:
-    def test_create_edit_activate_pack(self, window, ctx, qapp):
+    def test_packs_page_is_read_only_overview(self, window, ctx, qapp):
         win = window
         win.go_to(2)
         pp = win.packs_page
         assert pp.list.count() == 1
-        # Create.
-        pp.new_name.setText("Funny Pack")
-        pp.new_desc.setText("My own memes")
-        pp.new_color.setText("#00ff88")
-        pp.create_status.setText("")
-        pp._create_pack()
-        qapp.processEvents()
+        assert pp.name_label.text() == "Test Pack"
+        assert pp.desc_label.text() == "Fixture pack"
+        assert "3 sounds" in pp.stats_label.text()
+        assert pp.set_active_btn.text() == "✓ Active pack"
+        assert not pp.set_active_btn.isEnabled()
+        # Creating, editing, deleting and sharing packs moved out of the free edition.
+        for name in (
+            "name_edit", "desc_edit", "color_edit", "save_btn", "export_btn", "delete_btn",
+            "new_name", "new_desc", "new_color", "create_status", "_create_pack",
+            "_save_details", "_export_pack", "_import_pack", "_delete_pack",
+        ):
+            assert not hasattr(pp, name), name
+
+    def test_set_active_pack_from_packs_page(self, window, ctx, qapp):
+        win = window
+        pp = win.packs_page
+        create_pack_on_disk(
+            ctx.store,
+            "second",
+            "Second Pack",
+            description="Another pack",
+            color="#8b5cf6",
+            sound_specs=[{"id": "hello-there", "title": "Hello There", "triggers": ["hello there"], "hotkey": "Ctrl+Shift+H", "overlap": "ignore"}],
+        )
+        pp.refresh("second")
         assert pp.list.count() == 2
-        assert "Created 'Funny Pack'" in pp.create_status.text()
-        assert ctx.store.exists("funny-pack")
-        assert pp.list.currentItem().data(Qt.UserRole) == "funny-pack"
-        assert pp.name_edit.text() == "Funny Pack"
-        # Empty name refused.
-        pp.new_name.setText("  ")
-        pp._create_pack()
-        assert "Enter a name" in pp.create_status.text()
-        # Edit details.
-        pp.name_edit.setText("Renamed Pack")
-        pp.desc_edit.setPlainText("New description")
-        pp.color_edit.setText("#ff0000")
-        pp._save_details()
-        qapp.processEvents()
-        loaded = ctx.store.load("funny-pack")
-        assert (loaded.name, loaded.description, loaded.color) == ("Renamed Pack", "New description", "#ff0000")
-        assert "Renamed Pack" in pp.list.currentItem().text()
-        # Invalid colour refused.
-        pp.color_edit.setText("red")
-        pp._save_details()
-        assert "⚠" in pp.error_label.text()
-        # Activate.
-        pp.color_edit.setText("#ff0000")
+        assert pp.list.currentItem().data(Qt.UserRole) == "second"
+        assert pp.name_label.text() == "Second Pack"
         assert pp.set_active_btn.text() == "Set as active pack"
+        assert pp.set_active_btn.isEnabled()
         pp.set_active_btn.click()
         qapp.processEvents()
         win._tick()
-        assert ctx.active_pack.id == "funny-pack"
-        assert ctx.settings.active_pack == "funny-pack"
+        assert ctx.active_pack.id == "second"
+        assert ctx.settings.active_pack == "second"
         assert pp.set_active_btn.text() == "✓ Active pack"
-        assert win.soundboard_page.pack_name.text() == "Renamed Pack"
         assert "ACTIVE" in pp.list.currentItem().text()
-
-    def test_delete_pack_and_last_pack_guard(self, window, ctx, qapp, monkeypatch):
-        from havoc.gui import packs_page as pp_mod
-
-        class YesBox:
-            Yes, No = 1, 0
-
-            @staticmethod
-            def question(*a, **k):
-                return 1
-
-        monkeypatch.setattr(pp_mod, "QMessageBox", YesBox)
-        win = window
-        pp = win.packs_page
-        # Only one pack: delete disabled.
-        pp.refresh()
-        assert not pp.delete_btn.isEnabled()
-        pack = ctx.store.create_pack("Temp Pack", pack_id="temp")
-        ctx.store.add_sound_from_audio(pack, __import__("conftest").make_normalized(), title="Ephemeral")
-        pp.refresh("temp")
-        assert pp.delete_btn.isEnabled()
-        pp.delete_btn.click()
-        qapp.processEvents()
-        win._tick()
-        assert not ctx.store.exists("temp")
-        assert pp.list.count() == 1
-        assert ctx.active_pack.id == "test-pack"
-        assert not pp.delete_btn.isEnabled()
-
-    def test_export_and_import_via_dialogs(self, window, ctx, qapp, monkeypatch, tmp_path):
-        from havoc.gui import packs_page as pp_mod
-
-        out_zip = tmp_path / "exported.zip"
-
-        class Dlg:
-            @staticmethod
-            def getSaveFileName(*a, **k):
-                return (str(out_zip), "Havoc pack (*.zip)")
-
-            @staticmethod
-            def getOpenFileName(*a, **k):
-                return (str(out_zip), "Havoc packs (*.zip)")
-
-        monkeypatch.setattr(pp_mod, "QFileDialog", Dlg)
-        win = window
-        pp = win.packs_page
-        pp.refresh("test-pack")
-        statuses = []
-        pp.status_message.connect(statuses.append)
-        pp._export_pack()
-        qapp.processEvents()
-        assert out_zip.is_file()
-        assert any("Exported pack to" in s for s in statuses)
-        pp._import_pack()
-        qapp.processEvents()
-        win._tick()
-        assert ctx.store.exists("test-pack-2")
-        assert pp.list.count() == 2
-        assert any("Imported 'Test Pack'" in s for s in statuses)
-        assert pp.list.currentItem().data(Qt.UserRole) == "test-pack-2"
-
-    def test_import_error_shown_via_event(self, window, ctx, qapp, monkeypatch, tmp_path):
-        from havoc.gui import packs_page as pp_mod
-
-        bad = tmp_path / "bad.zip"
-        bad.write_text("no")
-
-        class Dlg:
-            @staticmethod
-            def getOpenFileName(*a, **k):
-                return (str(bad), "")
-
-        monkeypatch.setattr(pp_mod, "QFileDialog", Dlg)
-        win = window
-        win.packs_page.refresh("test-pack")
-        win.packs_page._import_pack()
-        qapp.processEvents()
-        win._tick()
-        assert win.packs_page.list.count() == 1
-        assert "Import failed" in win.notice_label.text()
+        assert win.soundboard_page.pack_name.text() == "Second Pack"

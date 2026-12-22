@@ -141,9 +141,11 @@ MyInstants entries (`scripts/catalog.py`), a bulk downloader
   Battle, Cartoon Chaos, Internet Brainrot), synthesised from scratch by
   `scripts/generate_default_sounds.py` with NumPy/SciPy. They contain no third-party
   samples or melodies and are released under Havoc's MIT license.
-- Users add their own MP3/WAV/OGG/FLAC files with **Add sounds** or drag-and-drop, and can
-  export/import packs as `.zip`. Only add or share audio that you own or that is licensed
-  for that use. Havoc never downloads meme clips for you.
+- The free edition ships only these 32 original sounds in 4 built-in packs. Importing
+  your own audio files and creating or sharing custom packs moved out of the free edition
+  in v1.1.0 and are planned for the separate Havoc Pro edition. Havoc never downloads
+  meme clips for you. Only use or share audio that you own or that is licensed for that
+  use.
 - No MyInstants audio, catalogue entry or URL exists in this repository or in the default
   build output. If you build an EXE, start from a clean checkout: `data/packs/` from an
   old local copy must not be bundled or released.

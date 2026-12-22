@@ -1,7 +1,7 @@
 ; Havoc Windows installer (Inno Setup 6.3+ / 7).
 ;
 ; Build from the repository root:
-;   ISCC.exe /DAppVersion=1.0.0 /DStageDir=C:\path\to\havoc installer\havoc.iss
+;   ISCC.exe /DAppVersion=1.1.0 /DStageDir=C:\path\to\havoc installer\havoc.iss
 ; Output: dist\installer\Havoc-Setup-<version>.exe
 ;
 ; The installer:
@@ -21,7 +21,7 @@
 ;   - can start Havoc when setup finishes.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef StageDir
   #define StageDir ".."

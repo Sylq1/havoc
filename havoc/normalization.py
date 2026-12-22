@@ -1,7 +1,7 @@
-"""Audio file decoding and loudness normalisation for Havoc sounds.
+"""Audio decoding, WAV output and loudness normalisation helpers.
 
-Every sound in a pack is stored as 48 kHz, 16-bit, stereo WAV with a
-consistent loudness so the live volume matching starts from the same base.
+Havoc's built-in sounds and the default library generator use these helpers to
+read pack WAV files and to keep every generated sound at a consistent loudness.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ SILENCE_THRESHOLD_DB = -50.0
 GATED_FRAME_MS = 20.0
 GATED_FLOOR_DB = -45.0
 MAX_DURATION_S = 12.0
-SUPPORTED_EXTENSIONS = (".mp3", ".wav", ".ogg", ".flac")
 
 
 class AudioFormatError(RuntimeError):
@@ -224,14 +223,10 @@ def normalize_array(samples: np.ndarray, sr_in: int) -> NormalizedAudio:
 
 
 def decode_file(path: Path) -> tuple[np.ndarray, int]:
-    """Decode mp3/wav/ogg/flac to a float32 array (n, channels)."""
+    """Decode a pack WAV file to a float32 array (n, channels)."""
     path = Path(path)
     if not path.is_file():
         raise AudioFormatError(f"Audio file not found: {path}")
-    if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        raise AudioFormatError(
-            f"Unsupported audio format '{path.suffix}'. Use MP3, WAV, OGG or FLAC."
-        )
     try:
         data, sr = sf.read(str(path), dtype="float32", always_2d=True)
     except Exception as exc:  # soundfile raises various errors
@@ -239,11 +234,6 @@ def decode_file(path: Path) -> tuple[np.ndarray, int]:
     if data.size == 0:
         raise AudioFormatError(f"Audio file {path.name} contains no samples.")
     return data, int(sr)
-
-
-def normalize_file(path: Path) -> NormalizedAudio:
-    data, sr = decode_file(path)
-    return normalize_array(data, sr)
 
 
 def write_wav_48k_stereo16(path: Path, samples: np.ndarray) -> None:
@@ -263,9 +253,3 @@ def write_wav_48k_stereo16(path: Path, samples: np.ndarray) -> None:
             except OSError:
                 pass
 
-
-def normalize_file_to_wav(src: Path, dest: Path) -> NormalizedAudio:
-    """Decode any supported file, normalise it and store it as pack WAV."""
-    result = normalize_file(src)
-    write_wav_48k_stereo16(dest, result.samples)
-    return result

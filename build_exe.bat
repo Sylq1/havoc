@@ -91,8 +91,7 @@ exit /b 1
 echo.
 echo [ERROR] Could not download the speech model or generate the default sounds.
 echo         Check your internet connection and run build_exe.bat again.
-echo         The build bundles whatever is present in data\models and data\packs. You can also add
-         your own MP3 / WAV / OGG / FLAC files in the app with the "Add sounds" button.
+echo         The build bundles whatever is present in data\models and data\packs.
 exit /b 1
 
 :fail

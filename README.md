@@ -25,54 +25,64 @@ sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
 at a matched volume. You can hear everything on your headphones with the monitor output.
 
-It runs **fully locally** and free of charge: Python + PySide6, `sounddevice` + NumPy +
-SciPy for audio, and Vosk (small English model) for offline speech recognition. No
-accounts, no cloud, no telemetry.
+This is **Havoc Free 1.1.0**: 32 original sounds in 4 built-in packs, one active pack at a
+time, with editable hotkeys, volume trim, cooldown and on/off per sound. It runs **fully
+locally** and free of charge: Python + PySide6, `sounddevice` + NumPy + SciPy for audio,
+and Vosk (small English model) for offline speech recognition. No accounts, no cloud, no
+telemetry.
+
+> **Havoc Pro is coming.** A separate paid Havoc Pro edition is in development. Its
+> planned extras are your own sounds (MP3 / WAV / OGG / FLAC, drag-and-drop), custom
+> packs (create, edit, import/export), multiple active packs at once, editable trigger
+> words and per-sound trigger settings, and full audio and trigger tuning. Havoc Free
+> stays free under the MIT license. This public repository contains only the free
+> edition — no Pro code, no license keys, no payment code.
 
 ![Havoc soundboard](assets/screenshots/soundboard.png)
 
 ## Highlights
 
-| Live Dashboard | Sounds & Triggers editor |
+| Live Dashboard | Sounds editor |
 | --- | --- |
-| ![Dashboard with dB meters, transcript and recent triggers](assets/screenshots/dashboard.png) | ![Sound editor with triggers, hotkey, cooldown and overlap rules](assets/screenshots/editor.png) |
-| **Pack manager** | **Settings** |
-| ![Pack manager with four original packs](assets/screenshots/packs.png) | ![Settings page with audio devices, voice processing and speech model](assets/screenshots/settings.png) |
+| ![Dashboard with dB meters, transcript and recent triggers](assets/screenshots/dashboard.png) | ![Sound editor with hotkey, volume trim, cooldown and built-in preset](assets/screenshots/editor.png) |
+| **Packs** | **Settings** |
+| ![Packs overview with the four built-in packs](assets/screenshots/packs.png) | ![Settings page with audio devices, speech recognition and hotkeys](assets/screenshots/settings.png) |
 
 ![Switching packs in the Havoc soundboard](assets/demo.gif)
 
-## Features
+## Features (free edition)
 
-- **Audio chain**: selectable microphone, high-pass filter (80 Hz), spectral noise
-  reduction, noise gate, voice gain. Primary output to `CABLE Input` (clean voice + sound)
-  and an optional headphone monitor with its own on/off toggle and volume slider.
+- **Audio chain**: selectable microphone, built-in voice cleanup with fixed studio presets
+  (high-pass filter at 80 Hz, spectral noise reduction, noise gate, 0 dB voice gain).
+  Primary output to `CABLE Input` (clean voice + sound) and an optional headphone monitor
+  with its own on/off toggle and volume slider.
 - **Low latency**: the engine processes 5 ms blocks. Voice pass-through is about 15 ms
   with the denoiser on (10 ms with it off), plus your audio devices' own latency.
 - **Volume matching**: measures your voice level at the moment of the trigger and scales
-  the sound to it, plus a per-sound volume trim. A soft limiter at -1 dBFS stops clipping.
-- **Overlap rules per sound**: ignore while playing, cut the previous sound, or stack.
-  Cooldown per sound and a global cooldown.
-- **Triggers**: English trigger words/phrases per sound, editable in the editor. Choose
-  partial (fast) or full matches only. Scream/loudness trigger with an adjustable dB
-  threshold, hold time and cooldown.
+  the sound to it, plus a per-sound volume trim you can edit in the sound editor. A soft
+  limiter at -1 dBFS stops clipping.
+- **Built-in playback rules**: every sound has a fixed overlap rule from its pack, a
+  per-sound cooldown (editable) and there is a global cooldown of 0.35 s.
 - **32 original sounds in 4 packs**: *Arcade Classics*, *Boss Battle*, *Cartoon Chaos* and
   *Internet Brainrot* (8 sounds each). Every sound is synthesised from scratch by
-  `scripts/generate_default_sounds.py` — no third-party clips, MIT licensed. One pack is
-  active at a time; switch packs in the main window.
-- **Add your own sounds**: click **＋ Add sounds** or drag-and-drop `.mp3`, `.wav`, `.ogg`
-  or `.flac` files on the soundboard. Havoc normalises them to 48 kHz stereo WAV and
-  suggests trigger words from the file name. Add only audio you own or that is licensed
-  for your use.
+  `scripts/generate_default_sounds.py` — no third-party clips, MIT licensed. **One pack is
+  active at a time**; switch packs in the Soundboard or on the Packs page.
+- **Triggers**: each built-in sound has fixed English trigger words (shown read-only in
+  the editor). Each pack has one sound with the scream / loudness trigger enabled. Both
+  run with built-in presets. Hotkeys, clicks and the sound editor work in any language.
 - **Hotkeys**: every sound has its own free hotkey per pack (pool of 140 keys, 36 per
-  pack). Click the hotkey field in the editor and press a key combination. Havoc remembers
-  hotkeys that another app or game has claimed and suggests free alternatives.
+  pack). Click the hotkey field in the editor and press a key combination, or press
+  *Use free key*. Havoc remembers hotkeys that another app or game has claimed and
+  suggests free alternatives.
 - **Panic mute**: default `Ctrl+Alt+M`, changeable in Settings. Uses the Windows global
   hotkey API, so it also works in full-screen games. A big panic button in the top bar
   does the same.
-- **Sound editor**: title, triggers, hotkey, volume trim, cooldown, overlap rule,
-  partial/full match, scream sound flag, enable/disable. Search sounds, test-play, delete.
-- **Pack manager**: create, rename, edit, delete, set active, and export/import packs as
-  `.zip` files to share your own setup.
+- **Sound editor**: pick a sound to edit its hotkey, volume trim, cooldown and
+  enabled/disabled state. The fixed trigger preset (trigger words, partial/final
+  matching, overlap rule, scream flag) and audio details are shown read-only. Search
+  sounds and test-play them.
+- **Packs page**: overview of the four built-in packs with details; choose the one active
+  pack. Creating, editing, importing and exporting packs is not part of the free edition.
 - **Live dashboard**: input, voice and output dB meters, scrolling transcript, and a
   *Recent Triggers* log with Replay (ignores cooldowns) and Undo (stops the sound and
   marks the entry as undone).
@@ -80,6 +90,17 @@ accounts, no cloud, no telemetry.
   Panic mute and Quit.
 - **English UI, works worldwide**: no region locks, no account, no internet needed at
   runtime.
+
+### Free edition vs. upcoming Havoc Pro
+
+| Free 1.1.0 | Havoc Pro (coming soon, separate paid edition) |
+| --- | --- |
+| 32 built-in sounds in 4 packs | Add your own MP3 / WAV / OGG / FLAC sounds |
+| One active pack at a time | Multiple active packs at once |
+| Edit hotkey, volume trim, cooldown and on/off per sound | Edit trigger words, partial/final matching, overlap rules and the scream flag per sound |
+| Fixed studio voice and trigger presets | Full audio-chain, volume-matching, cooldown and scream tuning |
+| Built-in packs only | Create, edit, import and export your own packs |
+| MIT licensed, free | Paid edition with these extras |
 
 ## Requirements
 
@@ -154,7 +175,7 @@ To build the installer locally, install [Inno Setup](https://jrsoftware.org/isdl
 newer and run this from the repository root after `build_exe.bat`:
 
 ```bat
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.0 installer\havoc.iss
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.0 installer\havoc.iss
 ```
 
 **Run from source without building an EXE:**
@@ -207,7 +228,7 @@ py -3 -m venv .venv
 
 | Path | Content |
 | --- | --- |
-| `C:\Program Files\Havoc\packs\` | Packs with `pack.json` and `sounds\*.wav` |
+| `C:\Program Files\Havoc\packs\` | The 4 built-in packs with `pack.json` and `sounds\*.wav` |
 | `C:\Program Files\Havoc\models\vosk-model-small-en-us-0.15\` | Vosk English model |
 | `C:\Program Files\Havoc\settings.json` | All settings, including remembered taken hotkeys |
 | `C:\Program Files\Havoc\logs\havoc.log` | Rotating log file |
@@ -224,9 +245,12 @@ automatically.
 ## Packs, triggers and hotkeys
 
 - **4 original default packs** (`arcade-classics`, `boss-battle`, `cartoon-chaos`,
-  `internet-brainrot`), 8 sounds each. Every pack has exactly one sound marked as the
-  scream sound. The sounds are generated by `scripts/generate_default_sounds.py`; the
-  files in `data/packs/` are rebuilt on demand and stay out of Git.
+  `internet-brainrot`), 8 sounds each, 32 in total. Every pack has exactly one sound marked
+  as the scream sound. The sounds are generated by `scripts/generate_default_sounds.py`;
+  the files in `data/packs/` are rebuilt on demand and stay out of Git.
+- **One active pack at a time.** Pick it in the Soundboard selector or on the **Packs**
+  page. The free edition keeps the four built-in packs read-only; custom packs, custom
+  sounds and pack sharing are planned for Havoc Pro.
 - Each sound has a hotkey from the pack's key pool. The pools of the four packs do not
   overlap (`Ctrl+Alt+…`, `Alt+Shift+…`, `Ctrl+Alt+Shift+…`, `Ctrl+Shift+…`), so switching
   packs gives you a fresh set of keys. You can type any other free combination in the
@@ -235,18 +259,16 @@ automatically.
   (error 1409), Havoc remembers it in `settings.json`. The editor and the Settings page
   show these keys with free alternatives. *Forget taken hotkeys* clears the list and tries
   again.
-- **Triggers:** English words or short phrases per sound, editable in the editor; *Suggest
-  from title* builds a list from the title. Turn *Match partial words* off to react only
-  when Vosk finishes the phrase.
-- **Scream trigger:** when the input level crosses the threshold (default -6 dBFS) for the
-  hold time, the pack's scream sound plays. Threshold, hold time and cooldown are in
-  Settings.
-- **Export / import:** **Packs → Export .zip…** writes a `.zip` with `pack.json` and all
-  audio files. **Import pack (.zip)…** adds it as a new pack (existing packs are never
-  overwritten). Only share packs with audio you are allowed to share.
-- **Add your own sounds:** click **＋ Add sounds** or drop `.mp3`, `.wav`, `.ogg` or
-  `.flac` files on the soundboard. Havoc normalises them to 48 kHz, 16-bit stereo WAV
-  (about -18 dBFS RMS, -1 dBFS ceiling) and suggests triggers.
+- **Triggers:** each built-in sound has fixed English words or short phrases (shown
+  read-only in the editor). Built-in partial/final matching decides whether a sound reacts
+  to partial speech results or only to the final phrase. Custom trigger editing is planned
+  for Havoc Pro.
+- **Scream trigger:** when the input level crosses the preset threshold (-6 dBFS) for the
+  hold time, the pack's scream sound plays. Threshold, hold time and cooldown use built-in
+  presets in the free edition; tuning is planned for Havoc Pro.
+- **Sound editor limits:** you can edit the hotkey, volume trim, cooldown and enabled state
+  of the built-in sounds. Trigger words, the overlap rule and the scream flag are fixed
+  preset details and are not editable in the free edition.
 
 ### Rebuilding the default library
 
@@ -262,8 +284,9 @@ automatically.
 The default library is original and synthesised in code so that Havoc can ship a complete,
 fun app under one clean license (MIT). Meme sounds on sites such as MyInstants are
 user-uploaded clips that often belong to movie studios, game companies or original
-creators, and their terms do not allow redistributing them in another app. Add your own
-legally obtained files to make it personal. Details and sources: [THIRD-PARTY.md](THIRD-PARTY.md).
+creators, and their terms do not allow redistributing them in another app. The free
+edition ships only this original library; adding your own legally obtained sounds is part
+of the upcoming Havoc Pro edition. Details and sources: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Privacy
 
@@ -280,12 +303,12 @@ legally obtained files to make it personal. Details and sources: [THIRD-PARTY.md
 
 ## Terms of use
 
-Havoc is free software under the [MIT License](LICENSE). In short:
+Havoc Free is free software under the [MIT License](LICENSE). In short:
 
 - Use Havoc for anything legal, including streaming, gaming and work.
-- **You are responsible for the audio you add and share.** Only use sounds you own or
-  have permission to use. Do not use Havoc to harass, threaten, impersonate or deceive
-  other people, or to break the rules of the game/chat platform you are on.
+- **You are responsible for the audio you play and share.** Do not use Havoc to harass,
+  threaten, impersonate or deceive other people, or to break the rules of the game/chat
+  platform you are on.
 - Havoc is provided **as is**, without warranty. The authors are not liable for content
   you play, for recording/stream rules on other platforms, or for problems caused by
   third-party tools such as VB-Cable.
@@ -305,8 +328,11 @@ a microphone and VB-Cable can run it.
 ## FAQ
 
 **Is Havoc really free?**
-Yes — MIT license, no paid tier. VB-Cable is separate donationware: it is free to use,
-and VB-Audio asks for a donation or license if you find it useful or use it
+Yes — the free edition in this repository is MIT licensed and free to use. A separate paid
+**Havoc Pro** edition is in development for people who want their own sounds, custom
+packs, multiple active packs, a trigger editor and advanced tuning. Havoc Free stays free
+and does not require an account or license key. VB-Cable is separate donationware: it is
+free to use, and VB-Audio asks for a donation or license if you find it useful or use it
 professionally.
 
 **Does Havoc send my voice or data to the internet?**
@@ -317,10 +343,11 @@ No. Everything runs locally. The only download is the optional Vosk model when y
 The EXE is not code-signed (certificates cost money). Choose *More info → Run anyway*. You
 can also build `Havoc.exe` yourself from this source with `build_exe.bat`.
 
-**Can I use my own memes?**
-Yes. Click **＋ Add sounds** or drag `.mp3`, `.wav`, `.ogg`, `.flac` files onto the
-soundboard. You can also drop files into a pack folder in the data folder. Only use clips
-you own or are licensed to use; Havoc does not download meme clips for you.
+**Can I use my own memes in the free edition?**
+Not in version 1.1.0. The free edition ships the 32 original sounds in 4 built-in packs and
+does not import your own audio files. Adding your own sounds and custom packs is planned
+for the upcoming paid Havoc Pro edition. Do not replace the built-in pack files by hand;
+only the built-in library is supported in the free edition.
 
 **Do I need VB-Cable?**
 For games and chat apps to hear Havoc, yes — you need a virtual audio device. Havoc
@@ -336,7 +363,7 @@ the sound editor, then pick a free key or press *Use free key*.
 **Speech recognition does not react.**
 Open Settings → Speech recognition: the Vosk model must be downloaded. On the Dashboard
 the Vosk status must say *Listening*, the mic meter must move, and the noise gate must not
-cut everything. Trigger words are English only in v1.0.
+cut everything. Trigger words are English only in v1.1.
 
 **Does it work on macOS or Linux?**
 Havoc targets Windows 10/11 because of VB-Cable and the Win32 global hotkey API. The core
@@ -358,10 +385,10 @@ havoc/
   paths.py             data folder choice (Program Files -> %APPDATA%), bundled data
   config.py            Settings dataclass, load/save settings.json
   models.py            Sound, SoundPack
-  packs.py             PackStore: load/save, add/remove sounds, export/import zip
+  packs.py             PackStore: load/save built-in packs, active pack selection
   triggers.py          text normalisation, trigger matcher, suggestions, scream detector
   hotkeys.py           hotkey parsing, key pool, Win32 RegisterHotKey backend, conflict memory
-  normalization.py     decode/trim/normalise audio to 48 kHz stereo 16-bit WAV
+  normalization.py     audio decoding, WAV output and loudness normalisation helpers
   vosk_worker.py       offline speech thread, model download
   history.py           recent triggers log (replay/undo)
   controller.py        connects triggers/hotkeys/scream to the mixer
@@ -379,11 +406,11 @@ havoc/
     icon.py            logo and app icon drawn in code
     widgets.py         MeterBar, HotkeyEdit, SoundCard, SoundboardGrid, helpers
     main_window.py     top bar, banners, navigation, timer tick, close-to-tray
-    soundboard_page.py pack selector, soundboard grid, drag and drop
-    sounds_page.py     sound list + editor (triggers, hotkey, trim, cooldown, overlap)
-    packs_page.py      pack manager (create, edit, activate, export, import, delete)
+    soundboard_page.py pack selector, soundboard grid
+    sounds_page.py     sound list + editor (hotkey, volume trim, cooldown, enabled)
+    packs_page.py      built-in pack overview and set-active button
     dashboard_page.py  meters, transcript, recent triggers (replay/undo/clear)
-    settings_page.py   all settings, device pickers, Vosk model download, taken hotkeys
+    settings_page.py   audio devices, speech recognition, hotkeys, general
     tray.py            system tray icon and menu
 scripts/
   generate_default_sounds.py  synthesises the 32 original default sounds into data/packs
@@ -409,13 +436,14 @@ start_havoc.bat        run from source on Windows with pythonw
 ```
 
 The suite covers trigger matching, scream detection, volume matching, mixer rules, DSP,
-audio normalisation, device selection, the engine with a virtual I/O backend, hotkeys
-(including the Win32 backend with a fake API), pack storage and zip import/export, the
+audio decoding and normalisation helpers, device selection, the engine with a virtual I/O
+backend, hotkeys (including the Win32 backend with a fake API), built-in pack storage, the
 generated default library, and every GUI page offscreen. Last run in the Linux development
-sandbox: **530 passed, 1 skipped** (the skipped test needs the downloaded Vosk model). The
-real Vosk recognition test runs when the model is downloaded and fetches the Vosk example
-WAV from the Vosk GitHub repository once; it is skipped when offline. The real PortAudio
-null-device test needs PortAudio and is skipped when it is unavailable.
+sandbox: **480 passed, 3 skipped** (the skipped tests need the downloaded Vosk model or a
+real PortAudio device). The real Vosk recognition test runs when the model is downloaded
+and fetches the Vosk example WAV from the Vosk GitHub repository once; it is skipped when
+offline. The real PortAudio null-device test needs PortAudio and is skipped when it is
+unavailable.
 
 GitHub Actions runs the same suite on `windows-latest` for every tag. The workflow also
 smoke-tests the built `Havoc.exe`, installs the installer silently (including the VB-Cable

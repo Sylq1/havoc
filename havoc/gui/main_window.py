@@ -37,7 +37,7 @@ PAGE_SETTINGS = 4
 
 NAV_ITEMS = [
     ("🎛", "Soundboard", PAGE_SOUNDBOARD),
-    ("🎚", "Sounds & Triggers", PAGE_SOUNDS),
+    ("🎚", "Sounds", PAGE_SOUNDS),
     ("📦", "Packs", PAGE_PACKS),
     ("📡", "Live Dashboard", PAGE_DASHBOARD),
     ("⚙", "Settings", PAGE_SETTINGS),
@@ -399,8 +399,6 @@ class MainWindow(QMainWindow):
                 if state in ("listening", "loading", "stopped", "off"):
                     self._hide_vosk_error()
             elif kind == "pack_changed":
-                self.refresh_all()
-            elif kind == "packs_changed":
                 self.refresh_all()
             elif kind == "settings":
                 if self.ctx.settings.panic_hotkey != self.settings_page.panic_edit.hotkey():

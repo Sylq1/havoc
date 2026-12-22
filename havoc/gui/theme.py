@@ -206,16 +206,6 @@ QPushButton#GhostButton:hover {{
     background: {CARD};
     border-color: {ACCENT};
 }}
-QPushButton#DangerButton {{
-    background: rgba(255, 77, 94, 0.12);
-    border: 1px solid rgba(255, 77, 94, 0.55);
-    color: #ff9aa5;
-}}
-QPushButton#DangerButton:hover {{
-    background: rgba(255, 77, 94, 0.25);
-    border-color: {RED};
-    color: #ffffff;
-}}
 QPushButton#PanicButton {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #ff4d5e, stop:1 #c2182b);
     border: 1px solid #ff8a95;
@@ -455,16 +445,7 @@ QPushButton#MiniButton:hover {{
     color: {TEXT};
 }}
 
-/* Drop zone / transcript */
-QFrame#DropZone {{
-    border: 1px dashed {BORDER_LIGHT};
-    border-radius: 10px;
-    background: rgba(34, 211, 238, 0.03);
-}}
-QFrame#DropZone[drag="true"] {{
-    border: 2px dashed {ACCENT};
-    background: rgba(34, 211, 238, 0.10);
-}}
+/* Transcript */
 QPlainTextEdit#Transcript {{
     font-family: {FONT_MONO};
     font-size: 10pt;

@@ -10,8 +10,31 @@ import pytest
 import soundfile as sf
 
 from havoc.hotkeys import HOTKEY_POOL, canonical_hotkey, is_valid_hotkey
-from havoc.normalization import gated_rms_db, peak_db
 from havoc.packs import PackStore
+
+
+def peak_db(samples: np.ndarray) -> float:
+    x = np.asarray(samples, dtype=np.float64)
+    if x.size == 0:
+        return -120.0
+    return 20.0 * float(np.log10(max(float(np.max(np.abs(x))), 1e-12)))
+
+
+def gated_rms_db(samples: np.ndarray, sr: int = 48000) -> float:
+    x = np.asarray(samples, dtype=np.float64)
+    mono = np.mean(x, axis=1) if x.ndim == 2 else x
+    if mono.size == 0:
+        return -120.0
+    frame = max(1, int(sr * 0.02))
+    n_frames = mono.size // frame
+    if n_frames == 0:
+        return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(mono ** 2))), 1e-12)))
+    frames = mono[: n_frames * frame].reshape(n_frames, frame)
+    frame_rms = np.sqrt(np.mean(frames * frames, axis=1))
+    active = frame_rms > 10.0 ** (-45.0 / 20.0)
+    if not np.any(active):
+        return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(mono ** 2))), 1e-12)))
+    return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(frame_rms[active] ** 2))), 1e-12)))
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKS_DIR = ROOT / "data" / "packs"

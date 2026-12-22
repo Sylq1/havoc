@@ -30,12 +30,12 @@ ctypes.util.find_library = _dev_find_library
 
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
+import soundfile as sf  # noqa: E402
 
 from havoc.audio.mixer import MixerSettings, SoundClip, SoundMixer  # noqa: E402
 from havoc.config import Settings  # noqa: E402
 from havoc.hotkeys import HotkeyBackend  # noqa: E402
 from havoc.models import Sound, SoundPack  # noqa: E402
-from havoc.normalization import NormalizedAudio  # noqa: E402
 from havoc.packs import PackStore  # noqa: E402
 
 SR = 48000
@@ -54,6 +54,14 @@ def make_samples(amp: float = 0.2, freq: float = 440.0, dur: float = 0.5, sr: in
 
 def tone_rms_db(amp: float) -> float:
     return 20.0 * float(np.log10(amp / np.sqrt(2.0)))
+
+
+def write_tone(path, *, amp: float = 0.2, freq: float = 440.0, dur: float = 0.4, sr: int = SR, channels: int = 2) -> Path:
+    """Write a small test WAV tone and return its path."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(path), make_samples(amp, freq, dur, sr=sr, channels=channels), sr, subtype="PCM_16")
+    return path
 
 
 def make_clip(
@@ -90,18 +98,6 @@ def make_sound(sound_id: str = "s1", title: str | None = None, *, triggers: list
     }
     data.update(kwargs)
     return Sound(**data)
-
-
-def make_normalized(amp: float = 0.2, dur: float = 0.4, freq: float = 440.0, sr: int = SR) -> NormalizedAudio:
-    samples = make_samples(amp, freq, dur, sr=sr)
-    return NormalizedAudio(
-        samples=samples,
-        sample_rate=SR,
-        rms_db=tone_rms_db(amp),
-        peak_db=20.0 * float(np.log10(amp)),
-        duration_s=samples.shape[0] / float(SR),
-        source_sample_rate=sr,
-    )
 
 
 class FakeClock:
@@ -144,31 +140,57 @@ class FakeHotkeyBackend(HotkeyBackend):
             cb()
 
 
+DEFAULT_TEST_SOUNDS: list[dict] = [
+    # id, title, triggers, hotkey, overlap, scream, trigger_on_partial
+    {"id": "vine-boom", "title": "Vine Boom", "triggers": ["vine boom"], "hotkey": "Ctrl+Alt+1", "overlap": "stack", "scream": False, "trigger_on_partial": True},
+    {"id": "bruh", "title": "Bruh", "triggers": ["bruh"], "hotkey": "Ctrl+Alt+2", "overlap": "ignore", "scream": False, "trigger_on_partial": False},
+    {"id": "scream", "title": "Scream", "triggers": ["scream"], "hotkey": "Ctrl+Alt+3", "overlap": "cut", "scream": True, "trigger_on_partial": True},
+]
+
+
+def create_pack_on_disk(
+    store: PackStore,
+    pack_id: str = "test-pack",
+    name: str = "Test Pack",
+    *,
+    description: str = "Fixture pack",
+    color: str = "#22d3ee",
+    sound_specs: list[dict] | None = None,
+) -> tuple[SoundPack, dict[str, Sound]]:
+    """Write a pack folder with tone WAVs and a pack.json through ``store.save``."""
+    specs = DEFAULT_TEST_SOUNDS if sound_specs is None else sound_specs
+    pack_dir = store.pack_dir(pack_id)
+    sounds: list[Sound] = []
+    for i, raw in enumerate(specs):
+        spec = dict(raw)
+        sid = spec.pop("id")
+        title = spec.pop("title", sid.title())
+        freq = spec.pop("freq", 220.0 * (i + 1))
+        dur = spec.pop("dur", 0.4)
+        rel = f"sounds/{sid}.wav"
+        write_tone(pack_dir / rel, amp=0.2, freq=freq, dur=dur)
+        triggers = spec.pop("triggers", [sid.replace("-", " ")])
+        spec.setdefault("cooldown_s", 1.0)
+        spec.setdefault("hotkey", "")
+        sound = Sound(
+            id=sid,
+            title=title,
+            file=rel,
+            triggers=triggers,
+            duration_s=dur,
+            rms_db=round(tone_rms_db(0.2), 2),
+            peak_db=-11.0,
+            **spec,
+        )
+        sounds.append(sound)
+    pack = SoundPack(id=pack_id, name=name, description=description, color=color, sounds=sounds)
+    store.save(pack)
+    return pack, {s.id: s for s in pack.sounds}
+
+
 def make_test_pack(store: PackStore, pack_id: str = "test-pack", name: str = "Test Pack") -> tuple[SoundPack, dict[str, Sound]]:
     """Create a pack with three sounds on disk (tone WAVs)."""
-    pack = store.create_pack(name, "Fixture pack", "#22d3ee", pack_id=pack_id)
-    specs = [
-        # id, title, triggers, hotkey, overlap, scream, trigger_on_partial
-        ("vine-boom", "Vine Boom", ["vine boom"], "Ctrl+Alt+1", "stack", False, True),
-        ("bruh", "Bruh", ["bruh"], "Ctrl+Alt+2", "ignore", False, False),
-        ("scream", "Scream", ["scream"], "Ctrl+Alt+3", "cut", True, True),
-    ]
-    sounds: dict[str, Sound] = {}
-    for i, (sid, title, triggers, hotkey, overlap, scream, on_partial) in enumerate(specs):
-        sound = store.add_sound_from_audio(
-            pack,
-            make_normalized(amp=0.2, dur=0.4, freq=220.0 * (i + 1)),
-            title=title,
-            sound_id=sid,
-            triggers=triggers,
-            hotkey=hotkey,
-            cooldown_s=1.0,
-            overlap=overlap,
-            scream=scream,
-            trigger_on_partial=on_partial,
-        )
-        sounds[sid] = sound
-    return pack, sounds
+    return create_pack_on_disk(store, pack_id, name)
 
 
 # -------------------------------------------------------------------- fixtures

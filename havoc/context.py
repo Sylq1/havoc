@@ -23,8 +23,7 @@ from .hotkeys import (
     HotkeyManager,
     Win32HotkeyBackend,
 )
-from .models import Sound, SoundPack
-from .normalization import NormalizedAudio
+from .models import SoundPack
 from .packs import PackError, PackStore
 from .vosk_worker import VoskWorker
 
@@ -203,19 +202,18 @@ class HavocContext:
         with self._state_lock:
             store = self.store
             if not store.list_pack_ids():
-                # A completely empty data folder still gets a usable pack.
-                try:
-                    self.active_pack = store.create_pack("My Sounds", "Your own sounds.", "#22d3ee")
-                except PackError as exc:
-                    self.emit("error", f"Could not create a starter pack: {exc}")
-                    return None
-            else:
-                chosen = pack_id if pack_id else store.resolve_active(self.settings.active_pack)
-                try:
-                    self.active_pack = store.load(chosen) if chosen else None
-                except PackError as exc:
-                    self.emit("error", f"Could not load pack: {exc}")
-                    self.active_pack = None
+                self.active_pack = None
+                self.clips = {}
+                self.missing_audio = {}
+                self.controller.set_pack(None, {})
+                self.emit("error", "No sound packs found. Reinstall Havoc to restore the default packs.")
+                return None
+            chosen = pack_id if pack_id else store.resolve_active(self.settings.active_pack)
+            try:
+                self.active_pack = store.load(chosen) if chosen else None
+            except PackError as exc:
+                self.emit("error", f"Could not load pack: {exc}")
+                self.active_pack = None
             pack = self.active_pack
             if pack is None:
                 return None
@@ -251,11 +249,6 @@ class HavocContext:
         self.emit("info", f"Active pack: {pack.name}")
         return True
 
-    def reload_active_pack(self) -> None:
-        pid = self.active_pack.id if self.active_pack else None
-        self.load_active_pack(pid)
-        self.apply_hotkeys()
-
     def sound_edited(self, sound_id: str, *, hotkeys_changed: bool = False) -> None:
         """Persist edits made by the sound editor and refresh the runtime."""
         if self.active_pack is None:
@@ -276,38 +269,6 @@ class HavocContext:
         # Hotkeys may have changed or been removed: re-apply so duplicate and
         # stale bindings stay consistent.
         self.apply_hotkeys()
-
-    # ------------------------------------------------------------ sound CRUD
-    def add_sound_from_file(self, src_path: Path | str) -> Sound | None:
-        if self.active_pack is None:
-            return None
-        try:
-            sound = self.store.add_sound_from_file(
-                self.active_pack,
-                Path(src_path),
-                exclude_hotkeys=[self.settings.panic_hotkey],
-            )
-        except PackError as exc:
-            self.emit("error", f"Could not add '{Path(src_path).name}': {exc}")
-            return None
-        self.emit("info", f"Added '{sound.title}' with trigger “{sound.triggers[0] if sound.triggers else ''}” and hotkey {sound.hotkey or '—'}.")
-        self.reload_active_pack()
-        return sound
-
-    def remove_sound(self, sound_id: str) -> bool:
-        if self.active_pack is None:
-            return False
-        sound = self.active_pack.sound_by_id(sound_id)
-        if sound is None:
-            return False
-        try:
-            self.store.remove_sound(self.active_pack, sound_id)
-        except (PackError, OSError) as exc:
-            self.emit("error", f"Could not remove '{sound.title}': {exc}")
-            return False
-        self.emit("info", f"Removed '{sound.title}' from {self.active_pack.name}.")
-        self.reload_active_pack()
-        return True
 
     # -------------------------------------------------------------- hotkeys
     def _hotkey_plan(self) -> tuple[str | None, dict[int, str]]:
@@ -514,26 +475,6 @@ class HavocContext:
                 self.start_vosk()
             self.apply_hotkeys()
             self.emit("settings", None)
-
-    # ------------------------------------------------------ pack import/export
-    def export_pack(self, pack_id: str, dest_zip: Path) -> Path | None:
-        try:
-            path = self.store.export_pack(pack_id, dest_zip)
-        except (PackError, OSError) as exc:
-            self.emit("error", f"Export failed: {exc}")
-            return None
-        self.emit("info", f"Pack exported to {path}")
-        return path
-
-    def import_pack(self, src_path: Path) -> SoundPack | None:
-        try:
-            pack = self.store.import_pack(src_path)
-        except PackError as exc:
-            self.emit("error", f"Import failed: {exc}")
-            return None
-        self.emit("info", f"Imported pack '{pack.name}' ({len(pack.sounds)} sounds).")
-        self.emit("packs_changed", None)
-        return pack
 
     # ---------------------------------------------------------------- shutdown
     def shutdown(self) -> None:

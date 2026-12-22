@@ -25,7 +25,7 @@ Havoc is a local Windows desktop app. In scope:
 
 - Code execution, privilege escalation or unsafe file handling in Havoc itself or its
   build scripts.
-- Path traversal or unsafe archive handling in pack import/export.
+- Unsafe file handling in the built-in pack loader or the data folder bootstrap.
 - Accidental network requests, telemetry or secret leakage.
 - Malicious content in a pull request or release artifact.
 
@@ -42,7 +42,7 @@ Out of scope:
   VB-Cable only from <https://vb-audio.com/Cable/>.
 - Havoc needs no account, no API key and no internet connection to run. Never paste
   secrets into sound titles, packs or issues.
-- Pack files (`.zip`) can contain arbitrary audio and JSON. Treat packs from other people
-  like any other files from the internet.
+- The free edition ships only the built-in packs. Keep the data folder to yourself and
+  do not replace built-in pack files with untrusted content.
 - Do not share personal data (real names, email addresses, Windows paths, tokens) in bug
   reports.

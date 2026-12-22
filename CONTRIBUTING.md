@@ -11,7 +11,8 @@ welcome.
   Use the generated original sounds (`scripts/generate_default_sounds.py`) or your own
   recordings that you license under MIT/CC0.
 - Do not add scrapers or downloaders for third-party sound sites (see
-  [THIRD-PARTY.md](THIRD-PARTY.md) for the reasons). Users add their own audio files.
+  [THIRD-PARTY.md](THIRD-PARTY.md) for the reasons). The free edition ships only the
+  original generated sound library.
 - Do not add telemetry, analytics, accounts, ads or hidden network calls. Havoc stays
   100% local.
 - Never commit personal data: real names, email addresses, Windows user paths, tokens,

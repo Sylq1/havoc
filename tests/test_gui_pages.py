@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-import io
 import time
 from pathlib import Path
 
 import pytest
-import soundfile as sf
-from conftest import make_samples
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QSignalSpy  # noqa: E402
-from PySide6.QtWidgets import QPushButton  # noqa: E402
 
 
 def pump(qapp, cond=lambda: True, timeout: float = 3.0) -> bool:
@@ -51,17 +46,9 @@ class TestSettingsPage:
         assert sp.monitor_check.isChecked() is True
         assert sp.monitor_slider.value() == 80
         assert sp.monitor_value.text() == "80%"
-        assert sp.hp_check.isChecked() and sp.hp_spin.value() == 80.0
-        assert sp.denoise_check.isChecked() and sp.denoise_spin.value() == 12.0
-        assert sp.gate_check.isChecked() and sp.gate_thr_spin.value() == -45.0
-        assert sp.gate_rel_spin.value() == 150.0 and sp.gate_floor_spin.value() == -40.0
-        assert sp.voice_gain_spin.value() == 0.0
-        assert sp.blocksize_combo.currentData() == 240
-        assert sp.loudness_check.isChecked() and sp.loudness_sens_spin.value() == 6.0
-        assert sp.loudness_floor_spin.value() == -35.0 and sp.loudness_boost_spin.value() == 15.0
-        assert sp.global_cd_spin.value() == pytest.approx(0.35)
-        assert sp.scream_check.isChecked() and sp.scream_thr_spin.value() == -6.0
-        assert sp.scream_hold_spin.value() == 120.0 and sp.scream_cd_spin.value() == 2.5
+        assert sp.monitor_check.isChecked() is True
+        assert sp.monitor_slider.value() == 80
+        assert sp.monitor_value.text() == "80%"
         assert sp.vosk_check.isChecked() is False  # ctx fixture disables Vosk
         assert sp.tray_check.isChecked() and sp.start_min_check.isChecked() is False
         assert sp.notif_check.isChecked() is True
@@ -73,40 +60,50 @@ class TestSettingsPage:
         assert str(sp.model_path_label.text()).endswith("vosk-model-small-en-us-0.15")
         # Vosk disabled -> speech still loaded from ctx settings.
         assert sp.panic_status.text() != ""
+        # Advanced tuning moved to Pro: no audio/trigger tuning controls in the free UI.
+        for name in (
+            "hp_check", "hp_spin", "denoise_check", "denoise_spin", "gate_check", "gate_thr_spin",
+            "gate_rel_spin", "gate_floor_spin", "voice_gain_spin", "blocksize_combo",
+            "loudness_check", "loudness_sens_spin", "loudness_floor_spin", "loudness_boost_spin",
+            "global_cd_spin", "scream_check", "scream_thr_spin", "scream_hold_spin", "scream_cd_spin",
+            "browse_model_btn",
+        ):
+            assert not hasattr(sp, name), name
+        from PySide6.QtWidgets import QGroupBox
+
+        titles = [box.title() for box in sp.findChildren(QGroupBox)]
+        assert any("HAVOC FREE" in t and "PRO" in t for t in titles)
 
     def test_save_applies_settings(self, window, ctx, fake_hotkeys, qapp):
         sp = window.settings_page
-        sp.monitor_slider.setValue(50)
-        assert sp.monitor_value.text() == "50%"
-        sp.loudness_sens_spin.setValue(4.0)
-        sp.global_cd_spin.setValue(0.5)
-        sp.gate_check.setChecked(False)
-        sp.scream_thr_spin.setValue(-9.5)
-        sp.blocksize_combo.setCurrentIndex(sp.blocksize_combo.findData(480))
+        sp.monitor_slider.setValue(55)
+        assert sp.monitor_value.text() == "55%"
+        sp.monitor_check.setChecked(False)
         sp.panic_edit.set_hotkey("Ctrl+Shift+P")
         sp.tray_check.setChecked(False)
+        sp.notif_check.setChecked(False)
         spy = QSignalSpy(sp.saved)
         sp.save_btn.click()
         qapp.processEvents()
         assert sp.save_label.text().startswith("✓ Settings saved")
         assert spy.count() == 1
         s = ctx.settings
-        assert s.monitor_volume == pytest.approx(0.5)
-        assert s.loudness_offset_db == 4.0
-        assert s.global_cooldown_s == 0.5
-        assert s.noise_gate_enabled is False
-        assert s.scream_threshold_db == -9.5
-        assert s.blocksize == 480
+        assert s.monitor_volume == pytest.approx(0.55)
+        assert s.monitor_enabled is False
         assert s.panic_hotkey == "Ctrl+Shift+P"
         assert s.minimize_to_tray is False
-        assert ctx.processor.gate is None and ctx.processor.blocksize == 480
-        assert ctx.mixer.settings.global_cooldown_s == 0.5
-        assert ctx.mixer.settings.loudness_offset_db == 4.0
+        assert s.show_notifications is False
+        # Hidden advanced fields keep their values when saving the free settings.
+        assert s.blocksize == 240
+        assert s.noise_gate_enabled is True
+        assert s.scream_threshold_db == -6.0
+        assert ctx.engine.config.monitor_enabled is False
         assert fake_hotkeys.start_calls[-1][0][0] == "Ctrl+Shift+P"
         from havoc.config import load_settings
 
         saved = load_settings(ctx.data_dir)
-        assert saved.panic_hotkey == "Ctrl+Shift+P" and saved.blocksize == 480
+        assert saved.panic_hotkey == "Ctrl+Shift+P"
+        assert saved.monitor_volume == pytest.approx(0.55)
         window._tick()
         assert "Ctrl+Shift+P" in window.panic_btn.text()
         res = ctx.hotkey_result
@@ -196,11 +193,11 @@ class TestSettingsPage:
 
     def test_reset_defaults_loads_but_requires_save(self, window, ctx, qapp):
         sp = window.settings_page
-        sp.global_cd_spin.setValue(2.0)
+        sp.monitor_slider.setValue(120)
         sp._reset_defaults()
-        assert sp.global_cd_spin.value() == pytest.approx(0.35)
+        assert sp.monitor_slider.value() == 80
         assert sp.save_label.text().startswith("Defaults loaded")
-        assert ctx.settings.global_cooldown_s == pytest.approx(0.35)
+        assert ctx.settings.monitor_volume == pytest.approx(0.8)
 
 
 class TestHotkeyDrivenUiAndTray:

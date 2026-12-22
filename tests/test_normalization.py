@@ -17,8 +17,6 @@ from havoc.normalization import (
     gated_rms_db,
     lin_to_db,
     normalize_array,
-    normalize_file,
-    normalize_file_to_wav,
     normalize_loudness,
     peak_db,
     resample_to,
@@ -215,11 +213,7 @@ class TestFileIO:
     def test_decode_errors(self, tmp_path):
         with pytest.raises(AudioFormatError, match="not found"):
             decode_file(tmp_path / "missing.wav")
-        bad = tmp_path / "note.txt"
-        bad.write_text("x")
-        with pytest.raises(AudioFormatError, match="Unsupported"):
-            decode_file(bad)
-        corrupt = tmp_path / "corrupt.mp3"
+        corrupt = tmp_path / "corrupt.wav"
         corrupt.write_bytes(b"not audio at all")
         with pytest.raises(AudioFormatError):
             decode_file(corrupt)
@@ -238,21 +232,3 @@ class TestFileIO:
         assert sr == 48000 and back.shape == x.shape
         np.testing.assert_allclose(back, x, atol=1.0 / 32768.0)
 
-    @pytest.mark.parametrize("ext", [".wav", ".ogg", ".flac", ".mp3"])
-    def test_normalize_file_to_wav_formats(self, tmp_path, ext):
-        src = tmp_path / f"src{ext}"
-        sf.write(str(src), tone(440.0, 0.3, 0.4, sr=22050, channels=1), 22050)
-        dest = tmp_path / "out" / "sound.wav"
-        result = normalize_file_to_wav(src, dest)
-        assert dest.is_file()
-        info = sf.info(str(dest))
-        assert (info.samplerate, info.channels, info.subtype) == (48000, 2, "PCM_16")
-        assert result.rms_db == pytest.approx(-18.0, abs=0.5)
-        assert result.duration_s == pytest.approx(0.4, abs=0.05)
-
-    def test_normalize_file_keeps_source(self, tmp_path):
-        src = tmp_path / "src.wav"
-        sf.write(str(src), tone(440.0, 0.3, 0.3, channels=1), TARGET_SR)
-        before = src.read_bytes()
-        normalize_file(src)
-        assert src.read_bytes() == before

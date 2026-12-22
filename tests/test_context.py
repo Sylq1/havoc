@@ -9,8 +9,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-import soundfile as sf
-from conftest import FakeClock, make_normalized, make_samples
+from conftest import FakeClock, create_pack_on_disk, make_test_pack
 
 from havoc.config import Settings, load_settings, settings_path
 from havoc.context import HavocContext
@@ -52,13 +51,15 @@ class TestStartup:
         events = drain(ctx)
         assert "pack_changed" in [e.kind for e in events]
 
-    def test_empty_data_dir_gets_starter_pack(self, tmp_path, fake_hotkeys):
+    def test_empty_data_dir_reports_missing_packs(self, tmp_path, fake_hotkeys):
         data_dir = tmp_path / "fresh"
         context = HavocContext(data_dir, Settings(vosk_enabled=False), hotkey_backend=fake_hotkeys)
         try:
-            assert context.active_pack is not None
-            assert context.active_pack.name == "My Sounds"
-            assert context.active_pack.sounds == []
+            assert context.active_pack is None
+            assert context.clips == {}
+            events = drain(context)
+            assert any(e.kind == "error" and "No sound packs found" in str(e.payload) for e in events)
+            assert context.trigger_sound("anything", "click").accepted is False
         finally:
             context.shutdown()
 
@@ -72,17 +73,14 @@ class TestStartup:
     def test_missing_audio_is_reported_but_pack_loads(self, tmp_path, fake_hotkeys):
         data_dir = tmp_path / "d"
         store = PackStore(data_dir / "packs")
-        pack = store.create_pack("Broken", pack_id="broken")
-        store.add_sound_from_audio(pack, make_normalized(), title="Gone")
-        store.remove_sound(pack, pack.sounds[0].id)  # removes from list; add again and delete file behind its back
-        store.add_sound_from_audio(pack, make_normalized(), title="Ghost")
-        (store.pack_dir("broken") / "sounds" / "ghost.wav").unlink()
+        make_test_pack(store, "broken", "Broken")
+        (store.pack_dir("broken") / "sounds" / "vine-boom.wav").unlink()
         settings = Settings(active_pack="broken", vosk_enabled=False)
         context = HavocContext(data_dir, settings, hotkey_backend=fake_hotkeys)
         try:
             assert context.active_pack.id == "broken"
-            assert "ghost" in context.missing_audio
-            decision = context.trigger_sound("ghost", "click")
+            assert "vine-boom" in context.missing_audio
+            decision = context.trigger_sound("vine-boom", "click")
             assert not decision.accepted and decision.reason == "missing_audio"
         finally:
             context.shutdown()
@@ -126,12 +124,6 @@ class TestHotkeys:
         ctx._on_hotkey_action(999)  # must not raise
         assert len(ctx.history) == 0
 
-    def test_panic_hotkey_excluded_from_new_sounds(self, ctx):
-        src = ctx.data_dir / "new.wav"
-        sf.write(str(src), make_samples(0.3, 440.0, 0.3, sr=44100, channels=1), 44100)
-        sound = ctx.add_sound_from_file(src)
-        assert sound is not None and sound.hotkey not in ("Ctrl+Alt+M", "Ctrl+Alt+1", "Ctrl+Alt+2", "Ctrl+Alt+3")
-
     def test_disabled_sound_has_no_hotkey_binding(self, ctx, fake_hotkeys):
         ctx.active_pack.sound_by_id("bruh").enabled = False
         result = ctx.apply_hotkeys()
@@ -142,8 +134,14 @@ class TestHotkeys:
 
 class TestPacks:
     def test_switch_pack_updates_settings_and_hotkeys(self, ctx, fake_hotkeys):
-        pack = ctx.store.create_pack("Second Pack", pack_id="second")
-        ctx.store.add_sound_from_audio(pack, make_normalized(freq=500.0), title="Hello There", hotkey="Ctrl+Shift+H")
+        create_pack_on_disk(
+            ctx.store,
+            "second",
+            "Second Pack",
+            description="Another pack",
+            color="#8b5cf6",
+            sound_specs=[{"id": "hello-there", "title": "Hello There", "triggers": ["hello there"], "hotkey": "Ctrl+Shift+H", "overlap": "ignore", "freq": 500.0}],
+        )
         drain(ctx)
         assert ctx.switch_pack("second") is True
         assert ctx.active_pack.id == "second"
@@ -161,44 +159,13 @@ class TestPacks:
         events = drain(ctx)
         assert any(e.kind == "error" for e in events)
 
-    def test_add_sound_from_file(self, ctx):
-        src = ctx.data_dir / "Air Horn.mp3"
-        sf.write(str(src), make_samples(0.3, 330.0, 0.4, sr=44100, channels=1), 44100, format="MP3")
-        drain(ctx)
-        sound = ctx.add_sound_from_file(src)
-        assert sound is not None
-        assert sound.title == "Air Horn"
-        assert sound.triggers[0] == "air horn"
-        assert sound.hotkey
-        assert ctx.active_pack.sound_by_id(sound.id) is not None
-        assert sound.id in ctx.clips
-        assert ctx.store.sound_path(ctx.active_pack, sound).is_file()
-        messages = [e.payload for e in drain(ctx) if e.kind == "info"]
-        assert any("Added 'Air Horn'" in m for m in messages)
-        # New hotkey is live.
-        binding_id = next(bid for bid, sid in ctx._hotkey_bindings.items() if sid == sound.id)
-        ctx.hotkeys.on_action(binding_id)
-        assert ctx.history.snapshot()[0].sound_id == sound.id
-
-    def test_add_sound_from_file_error(self, ctx):
-        bad = ctx.data_dir / "junk.txt"
-        bad.write_text("not audio")
-        drain(ctx)
-        assert ctx.add_sound_from_file(bad) is None
-        events = drain(ctx)
-        assert any(e.kind == "error" and "junk.txt" in e.payload for e in events)
-        assert len(ctx.active_pack.sounds) == 3
-
-    def test_remove_sound(self, ctx):
-        sound = ctx.active_pack.sound_by_id("bruh")
-        path = ctx.store.sound_path(ctx.active_pack, sound)
-        assert ctx.remove_sound("bruh") is True
-        assert not path.exists()
-        assert ctx.active_pack.sound_by_id("bruh") is None
-        assert "bruh" not in ctx.clips
-        assert ctx.remove_sound("bruh") is False
-        result = ctx.hotkey_result
-        assert 2 not in result.registered or result.registered.get(2) != "Ctrl+Alt+2"
+    def test_only_one_pack_is_active(self, ctx):
+        create_pack_on_disk(ctx.store, "second", "Second Pack")
+        assert ctx.switch_pack("second") is True
+        assert ctx.active_pack.id == "second"
+        assert len(ctx.store.list_packs()) == 2
+        assert ctx.controller.pack is ctx.active_pack
+        assert set(ctx.clips) == {"vine-boom", "bruh", "scream"}
 
     def test_sound_edited_persists_and_updates_runtime(self, ctx, fake_hotkeys):
         sound = ctx.active_pack.sound_by_id("bruh")
@@ -218,27 +185,6 @@ class TestPacks:
         assert ctx.history.snapshot()[0].source == "keyword"
         assert "hotkeys" in kinds(ctx)
         assert ctx.clips["bruh"].title == "Tuesday"
-
-    def test_export_and_import_pack(self, ctx, tmp_path):
-        drain(ctx)
-        zip_path = ctx.export_pack("test-pack", tmp_path / "out" / "test-pack.zip")
-        assert zip_path is not None and zip_path.is_file()
-        assert any("exported" in str(e.payload).lower() for e in drain(ctx) if e.kind == "info")
-        imported = ctx.import_pack(zip_path)
-        assert imported is not None and imported.id == "test-pack-2"
-        assert len(imported.sounds) == 3
-        events = drain(ctx)
-        assert any(e.kind == "packs_changed" for e in events)
-        assert any(e.kind == "info" and "Imported pack" in str(e.payload) for e in events)
-
-    def test_export_and_import_errors(self, ctx, tmp_path):
-        bad = tmp_path / "bad.zip"
-        bad.write_text("nope")
-        assert ctx.import_pack(bad) is None
-        assert any(e.kind == "error" and "Import failed" in str(e.payload) for e in drain(ctx))
-        # export_pack of a missing pack reports an error event
-        assert ctx.export_pack("missing", tmp_path / "x.zip") is None
-        assert any("Export failed" in str(e.payload) for e in drain(ctx) if e.kind == "error")
 
 
 class TestTriggers:
@@ -420,9 +366,12 @@ class TestLifecycle:
         clock = FakeClock()
         data_dir = tmp_path / "d"
         store = PackStore(data_dir / "packs")
-        store.create_pack("P", pack_id="p")
-        pack = store.load("p")
-        store.add_sound_from_audio(pack, make_normalized(), title="Bruh", hotkey="Ctrl+Alt+9", cooldown_s=2.0, overlap="stack")
+        create_pack_on_disk(
+            store,
+            "p",
+            "P",
+            sound_specs=[{"id": "bruh", "title": "Bruh", "triggers": ["bruh"], "hotkey": "Ctrl+Alt+9", "cooldown_s": 2.0, "overlap": "stack"}],
+        )
         context = HavocContext(data_dir, Settings(active_pack="p", vosk_enabled=False, global_cooldown_s=0.0), hotkey_backend=fake_hotkeys, clock=clock)
         try:
             assert context.trigger_sound("bruh", "click").accepted

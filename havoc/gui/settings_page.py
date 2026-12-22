@@ -1,4 +1,4 @@
-"""Settings page: audio devices, voice processing, triggers, hotkeys, general."""
+"""Settings page (free edition): audio devices, speech recognition, hotkeys and general."""
 
 from __future__ import annotations
 
@@ -11,20 +11,15 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
-    QFileDialog,
     QFormLayout,
-    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListWidget,
     QProgressBar,
     QPushButton,
     QScrollArea,
     QSlider,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -32,14 +27,13 @@ from PySide6.QtWidgets import (
 from .. import __version__
 from ..audio.devices import (
     VB_CABLE_HELP,
-    AudioDeviceError,
     find_vb_cable,
     input_devices,
     list_devices,
     output_devices,
 )
-from ..config import Settings, default_vosk_model_path
-from ..hotkeys import HotkeyError, canonical_hotkey, parse_hotkey
+from ..config import Settings
+from ..hotkeys import HotkeyError, canonical_hotkey
 from ..vosk_worker import MODEL_DIR_NAME, download_model, is_model_present
 from .widgets import HotkeyEdit
 
@@ -52,7 +46,6 @@ class SettingsPage(QWidget):
         super().__init__(parent)
         self.ctx = ctx
         self._devices: list = []
-        self._custom_model_path: str = ""
         self._model_queue: queue.Queue = queue.Queue()
         self._model_downloading = False
         self._loading = False
@@ -126,137 +119,43 @@ class SettingsPage(QWidget):
         audio_form.addRow("", audio_hint)
         form_root.addWidget(audio_box)
 
-        # ================================================ VOICE PROCESSING
-        proc_box, proc_form = self._group("VOICE PROCESSING")
-        hp_row = QHBoxLayout()
-        hp_row.setSpacing(10)
-        self.hp_check = QCheckBox("High-pass filter")
-        hp_row.addWidget(self.hp_check)
-        self.hp_spin = self._dspin(20.0, 300.0, 5.0, " Hz", 0)
-        hp_row.addWidget(self.hp_spin)
-        hp_row.addWidget(self._hint("cuts rumble below the cutoff"))
-        hp_row.addStretch(1)
-        proc_form.addRow("Rumble filter", hp_row)
-        dn_row = QHBoxLayout()
-        dn_row.setSpacing(10)
-        self.denoise_check = QCheckBox("Spectral noise reduction")
-        dn_row.addWidget(self.denoise_check)
-        self.denoise_spin = self._dspin(0.0, 24.0, 1.0, " dB", 0)
-        self.denoise_spin.setToolTip("Maximum attenuation of steady background noise")
-        dn_row.addWidget(self.denoise_spin)
-        dn_row.addWidget(self._hint("max suppression of hiss / fans / keyboard noise"))
-        dn_row.addStretch(1)
-        proc_form.addRow("Noise reduction", dn_row)
-        gate_row = QHBoxLayout()
-        gate_row.setSpacing(10)
-        self.gate_check = QCheckBox("Noise gate — threshold")
-        gate_row.addWidget(self.gate_check)
-        self.gate_thr_spin = self._dspin(-80.0, -10.0, 1.0, " dB", 0)
-        gate_row.addWidget(self.gate_thr_spin)
-        gate_row.addWidget(self._hint("release"))
-        self.gate_rel_spin = self._dspin(10.0, 2000.0, 10.0, " ms", 0)
-        gate_row.addWidget(self.gate_rel_spin)
-        gate_row.addWidget(self._hint("closed floor"))
-        self.gate_floor_spin = self._dspin(-80.0, 0.0, 1.0, " dB", 0)
-        self.gate_floor_spin.setToolTip("How much quieter the signal gets while the gate is closed")
-        gate_row.addWidget(self.gate_floor_spin)
-        gate_row.addStretch(1)
-        proc_form.addRow("Noise gate", gate_row)
-        gain_row = QHBoxLayout()
-        gain_row.setSpacing(10)
-        self.voice_gain_spin = self._dspin(-12.0, 12.0, 0.5, " dB", 1)
-        self.voice_gain_spin.setToolTip("Extra gain on your clean voice before mixing (0 dB recommended)")
-        gain_row.addWidget(self.voice_gain_spin)
-        gain_row.addWidget(self._hint("voice make-up gain · Audio block size:"))
-        self.blocksize_combo = QComboBox()
-        self.blocksize_combo.addItem("128 frames (2.7 ms)", 128)
-        self.blocksize_combo.addItem("240 frames (5 ms) — recommended", 240)
-        self.blocksize_combo.addItem("480 frames (10 ms)", 480)
-        self.blocksize_combo.setToolTip("Smaller blocks = lower latency, slightly more CPU. Changing this restarts the audio engine.")
-        gain_row.addWidget(self.blocksize_combo)
-        gain_row.addStretch(1)
-        proc_form.addRow("Voice", gain_row)
-        form_root.addWidget(proc_box)
-
-        # ================================================ TRIGGERS & LOUDNESS
-        trig_box, trig_form = self._group("TRIGGERS · LOUDNESS · SCREAM")
-        lm_row = QHBoxLayout()
-        lm_row.setSpacing(10)
-        self.loudness_check = QCheckBox("Dynamic volume matching · sensitivity")
-        lm_row.addWidget(self.loudness_check)
-        self.loudness_sens_spin = self._dspin(-12.0, 18.0, 0.5, " dB", 1)
-        self.loudness_sens_spin.setToolTip("How many dB the sound sits above your measured voice level at trigger time")
-        lm_row.addWidget(self.loudness_sens_spin)
-        lm_row.addWidget(self._hint("over voice · quiet-mic floor"))
-        self.loudness_floor_spin = self._dspin(-60.0, -10.0, 1.0, " dB", 0)
-        lm_row.addWidget(self.loudness_floor_spin)
-        lm_row.addWidget(self._hint("· max boost"))
-        self.loudness_boost_spin = self._dspin(0.0, 30.0, 1.0, " dB", 0)
-        lm_row.addWidget(self.loudness_boost_spin)
-        lm_row.addStretch(1)
-        trig_form.addRow("Volume matching", lm_row)
-        cd_row = QHBoxLayout()
-        cd_row.setSpacing(10)
-        cd_row.addWidget(QLabel("Global cooldown between any two triggers"))
-        self.global_cd_spin = self._dspin(0.0, 10.0, 0.05, " s", 2)
-        cd_row.addWidget(self.global_cd_spin)
-        cd_row.addStretch(1)
-        trig_form.addRow("Cooldowns", cd_row)
-        sc_row = QHBoxLayout()
-        sc_row.setSpacing(10)
-        self.scream_check = QCheckBox("Scream / loudness spike trigger · threshold")
-        sc_row.addWidget(self.scream_check)
-        self.scream_thr_spin = self._dspin(-30.0, 0.0, 0.5, " dB", 1)
-        self.scream_thr_spin.setToolTip("Mic level (dBFS RMS) that counts as a scream")
-        sc_row.addWidget(self.scream_thr_spin)
-        sc_row.addWidget(self._hint("hold"))
-        self.scream_hold_spin = self._dspin(20.0, 2000.0, 10.0, " ms", 0)
-        sc_row.addWidget(self.scream_hold_spin)
-        sc_row.addWidget(self._hint("cooldown"))
-        self.scream_cd_spin = self._dspin(0.0, 30.0, 0.1, " s", 1)
-        sc_row.addWidget(self.scream_cd_spin)
-        sc_row.addStretch(1)
-        trig_form.addRow("Scream", sc_row)
-        sc_hint = QLabel(
-            "A sound with “Scream trigger” enabled fires when your mic level stays above the threshold for the hold time. "
-            "All other sounds need their trigger words, a hotkey or a click. There is no silence trigger."
-        )
-        sc_hint.setObjectName("Hint")
-        sc_hint.setWordWrap(True)
-        trig_form.addRow("", sc_hint)
-
+        # ================================================ SPEECH RECOGNITION
+        speech_box, speech_form = self._group("SPEECH RECOGNITION")
         vosk_row = QHBoxLayout()
         vosk_row.setSpacing(10)
         self.vosk_check = QCheckBox("Keyword spotting with Vosk (offline English)")
         vosk_row.addWidget(self.vosk_check)
-        self.browse_model_btn = QPushButton("Browse model…")
-        self.browse_model_btn.setObjectName("GhostButton")
-        self.browse_model_btn.clicked.connect(self._browse_model)
-        vosk_row.addWidget(self.browse_model_btn)
         self.download_model_btn = QPushButton("Download model")
         self.download_model_btn.setObjectName("GhostButton")
         self.download_model_btn.clicked.connect(self._download_model)
         vosk_row.addWidget(self.download_model_btn)
         vosk_row.addStretch(1)
-        trig_form.addRow("Speech recognition", vosk_row)
+        speech_form.addRow("Speech", vosk_row)
         self.model_status_label = QLabel("")
         self.model_status_label.setWordWrap(True)
         self.model_status_label.setObjectName("Hint")
-        trig_form.addRow("", self.model_status_label)
+        speech_form.addRow("", self.model_status_label)
         self.model_path_label = QLabel("")
         self.model_path_label.setObjectName("Hint")
         self.model_path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.model_path_label.setWordWrap(True)
-        trig_form.addRow("Model folder", self.model_path_label)
+        self.model_path_label.setWordWrap(False)
+        speech_form.addRow("Model folder", self.model_path_label)
         self.model_progress = QProgressBar()
         self.model_progress.setRange(0, 100)
         self.model_progress.setVisible(False)
-        trig_form.addRow("", self.model_progress)
+        speech_form.addRow("", self.model_progress)
         self.model_progress_label = QLabel("")
         self.model_progress_label.setObjectName("Hint")
         self.model_progress_label.setVisible(False)
-        trig_form.addRow("", self.model_progress_label)
-        form_root.addWidget(trig_box)
+        speech_form.addRow("", self.model_progress_label)
+        speech_hint = QLabel(
+            "The free edition includes the built-in scream trigger, dynamic volume matching and the voice cleanup chain "
+            "with fixed studio presets. Havoc Pro (coming soon) adds full audio and trigger tuning."
+        )
+        speech_hint.setObjectName("Hint")
+        speech_hint.setWordWrap(True)
+        speech_form.addRow("", speech_hint)
+        form_root.addWidget(speech_box)
 
         # ======================================================= HOTKEYS
         hk_box, hk_form = self._group("HOTKEYS")
@@ -292,7 +191,7 @@ class SettingsPage(QWidget):
         taken_row.addLayout(col)
         hk_form.addRow("Taken by other apps / games", taken_row)
         hk_hint = QLabel(
-            "Every sound in the active pack has its own hotkey; pick them freely in “Sounds & Triggers”. "
+            "Every sound in the active pack has its own hotkey; pick them freely in “Sounds”. "
             "If Windows refuses a hotkey (already registered by a game or other app), Havoc remembers it here and shows "
             "a warning + free alternatives in the editor. Hotkeys use Win32 RegisterHotKey, so they also work while a game is focused."
         )
@@ -326,8 +225,30 @@ class SettingsPage(QWidget):
             fb.setProperty("level", "warn")
             fb.setWordWrap(True)
             gen_form.addRow("", fb)
-        gen_form.addRow("", self._hint(f"Havoc {__version__} · sounds, packs, settings and logs are stored in the data folder above."))
+        gen_form.addRow("", self._hint(f"Havoc {__version__} Free · sounds, packs, settings and logs are stored in the data folder above."))
         form_root.addWidget(gen_box)
+
+        # ======================================================= FREE / PRO
+        pro_box = QGroupBox("HAVOC FREE · HAVOC PRO")
+        pro_layout = QVBoxLayout(pro_box)
+        pro_layout.setContentsMargins(14, 18, 14, 12)
+        pro_layout.setSpacing(6)
+        free_label = QLabel(
+            "Included in this free edition: 32 original sounds in 4 packs (one active pack at a time), "
+            "voice and scream triggers, editable hotkeys, volume trim and cooldown per sound, live dashboard, "
+            "panic mute and offline speech recognition."
+        )
+        free_label.setObjectName("Hint")
+        free_label.setWordWrap(True)
+        pro_layout.addWidget(free_label)
+        pro_label = QLabel(
+            "Havoc Pro (coming soon): your own sounds, custom packs, multiple active packs at once, "
+            "a full trigger editor and advanced audio and trigger tuning."
+        )
+        pro_label.setObjectName("Hint")
+        pro_label.setWordWrap(True)
+        pro_layout.addWidget(pro_label)
+        form_root.addWidget(pro_box)
         form_root.addStretch(1)
         scroll.setWidget(host)
         root.addWidget(scroll, 1)
@@ -366,16 +287,6 @@ class SettingsPage(QWidget):
         lbl = QLabel(text)
         lbl.setObjectName("Hint")
         return lbl
-
-    @staticmethod
-    def _dspin(lo: float, hi: float, step: float, suffix: str, decimals: int) -> QDoubleSpinBox:
-        s = QDoubleSpinBox()
-        s.setRange(lo, hi)
-        s.setSingleStep(step)
-        s.setDecimals(decimals)
-        s.setSuffix(suffix)
-        s.setMinimumWidth(96)
-        return s
 
     def _group(self, title: str):
         box = QGroupBox(title)
@@ -464,12 +375,10 @@ class SettingsPage(QWidget):
             self._set_banner(self.vb_status, "⚠ " + VB_CABLE_HELP, "warn")
 
     def _update_vosk_paths(self) -> None:
-        if self._custom_model_path:
-            path = Path(self._custom_model_path)
-        else:
-            path = self.ctx.data_dir / "models" / MODEL_DIR_NAME
+        path = self.ctx.vosk_model_path()
         present = is_model_present(path)
         self.model_path_label.setText(str(path))
+        self.model_path_label.setToolTip(str(path))
         if present:
             self.model_status_label.setText("✓ Vosk model installed — English keyword spotting is ready.")
             self.model_status_label.setStyleSheet("color: #34d399;")
@@ -490,30 +399,7 @@ class SettingsPage(QWidget):
             self.monitor_check.setChecked(s.monitor_enabled)
             self.monitor_slider.setValue(int(round(s.monitor_volume * 100)))
             self.monitor_value.setText(f"{int(round(s.monitor_volume * 100))}%")
-            self.hp_check.setChecked(s.highpass_enabled)
-            self.hp_spin.setValue(s.highpass_hz)
-            self.denoise_check.setChecked(s.denoise_enabled)
-            self.denoise_spin.setValue(s.denoise_strength_db)
-            self.gate_check.setChecked(s.noise_gate_enabled)
-            self.gate_thr_spin.setValue(s.gate_threshold_db)
-            self.gate_rel_spin.setValue(s.gate_release_ms)
-            self.gate_floor_spin.setValue(s.gate_floor_db)
-            self.voice_gain_spin.setValue(s.voice_gain_db)
-            idx = self.blocksize_combo.findData(s.blocksize)
-            if idx < 0:
-                idx = self.blocksize_combo.findData(240)
-            self.blocksize_combo.setCurrentIndex(max(0, idx))
-            self.loudness_check.setChecked(s.loudness_match_enabled)
-            self.loudness_sens_spin.setValue(s.loudness_offset_db)
-            self.loudness_floor_spin.setValue(s.loudness_voice_floor_db)
-            self.loudness_boost_spin.setValue(s.loudness_max_boost_db)
-            self.global_cd_spin.setValue(s.global_cooldown_s)
-            self.scream_check.setChecked(s.scream_enabled)
-            self.scream_thr_spin.setValue(s.scream_threshold_db)
-            self.scream_hold_spin.setValue(s.scream_hold_ms)
-            self.scream_cd_spin.setValue(s.scream_cooldown_s)
             self.vosk_check.setChecked(s.vosk_enabled)
-            self._custom_model_path = s.vosk_model_path
             self.panic_edit.set_hotkey(s.panic_hotkey)
             self.tray_check.setChecked(s.minimize_to_tray)
             self.start_min_check.setChecked(s.start_minimized)
@@ -540,27 +426,7 @@ class SettingsPage(QWidget):
         s.monitor_output_device = self.monitor_combo.currentData() or ""
         s.monitor_enabled = bool(self.monitor_check.isChecked())
         s.monitor_volume = self.monitor_slider.value() / 100.0
-        s.highpass_enabled = bool(self.hp_check.isChecked())
-        s.highpass_hz = float(self.hp_spin.value())
-        s.denoise_enabled = bool(self.denoise_check.isChecked())
-        s.denoise_strength_db = float(self.denoise_spin.value())
-        s.noise_gate_enabled = bool(self.gate_check.isChecked())
-        s.gate_threshold_db = float(self.gate_thr_spin.value())
-        s.gate_release_ms = float(self.gate_rel_spin.value())
-        s.gate_floor_db = float(self.gate_floor_spin.value())
-        s.voice_gain_db = float(self.voice_gain_spin.value())
-        s.blocksize = int(self.blocksize_combo.currentData() or 240)
-        s.loudness_match_enabled = bool(self.loudness_check.isChecked())
-        s.loudness_offset_db = float(self.loudness_sens_spin.value())
-        s.loudness_voice_floor_db = float(self.loudness_floor_spin.value())
-        s.loudness_max_boost_db = float(self.loudness_boost_spin.value())
-        s.global_cooldown_s = float(self.global_cd_spin.value())
-        s.scream_enabled = bool(self.scream_check.isChecked())
-        s.scream_threshold_db = float(self.scream_thr_spin.value())
-        s.scream_hold_ms = float(self.scream_hold_spin.value())
-        s.scream_cooldown_s = float(self.scream_cd_spin.value())
         s.vosk_enabled = bool(self.vosk_check.isChecked())
-        s.vosk_model_path = self._custom_model_path
         s.panic_hotkey = self.panic_edit.hotkey()
         s.minimize_to_tray = bool(self.tray_check.isChecked())
         s.start_minimized = bool(self.start_min_check.isChecked())
@@ -639,18 +505,6 @@ class SettingsPage(QWidget):
         self.panic_status.setStyleSheet(f"color: {color};")
 
     # ------------------------------------------------------- Vosk model mgmt
-    def _browse_model(self) -> None:
-        start = str(self._custom_model_path or (self.ctx.data_dir / "models"))
-        folder = QFileDialog.getExistingDirectory(self, "Select a Vosk model folder (e.g. vosk-model-small-en-us-0.15)", start)
-        if not folder:
-            return
-        if not is_model_present(folder):
-            self.save_label.setText("⚠ That folder does not look like an unpacked Vosk model (conf/ or am/ missing).")
-            return
-        self._custom_model_path = folder
-        self._update_vosk_paths()
-        self.save_label.setText("Model folder selected — press Save settings to use it.")
-
     def _download_model(self) -> None:
         if self._model_downloading:
             return
@@ -683,7 +537,7 @@ class SettingsPage(QWidget):
                     self.download_model_btn.setEnabled(True)
                     self.model_progress.setVisible(False)
                     self.model_progress_label.setVisible(False)
-                    self._custom_model_path = ""
+                    self.ctx.settings.vosk_model_path = ""
                     self._update_vosk_paths()
                     self.vosk_check.setChecked(True)
                     self.save()

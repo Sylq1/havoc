@@ -312,7 +312,7 @@ def _make_banner_and_social() -> None:
               font=_find_font("regular", 18), fill=(165, 185, 214))
     draw.text((214, 230), "Havoc mixes the sound into CABLE Input.",
               font=_find_font("regular", 18), fill=(165, 185, 214))
-    chips = ["Offline speech triggers", "Global hotkeys", "100% local - MIT"]
+    chips = ["Free edition", "32 original sounds", "Offline speech triggers"]
     x, y = 214, 272
     for chip in chips:
         tw = int(draw.textlength(chip, font=chip_font)) + 26
@@ -336,10 +336,10 @@ def _make_banner_and_social() -> None:
     big_icon = icon.resize((150, 150), Image.LANCZOS)
     social.paste(big_icon, (76, 58), big_icon)
     _draw_spaced(draw, (248, 60), "HAVOC", _find_font("bold", 92), (242, 247, 255), spacing=8)
-    draw.text((254, 172), "Live meme soundboard for your microphone", font=_find_font("bold", 30), fill=(34, 211, 238))
+    draw.text((254, 172), "Live meme soundboard for your microphone - free edition", font=_find_font("bold", 28), fill=(34, 211, 238))
     draw.text((78, 246), "Say a trigger word or press a hotkey. Havoc adds the sound to your voice on a virtual",
               font=_find_font("regular", 23), fill=(190, 206, 230))
-    draw.text((78, 278), "microphone (VB-Cable). Offline speech recognition, global hotkeys, no cloud.",
+    draw.text((78, 278), "microphone (VB-Cable). 32 original sounds in 4 packs, offline speech, no cloud.",
               font=_find_font("regular", 23), fill=(190, 206, 230))
     if shot is not None:
         preview = _fit(shot, 760)

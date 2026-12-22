@@ -2,23 +2,17 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
-    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
-from ..normalization import SUPPORTED_EXTENSIONS
 from .widgets import SoundboardGrid
 
 
@@ -40,7 +34,7 @@ class SoundboardPage(QWidget):
         titles.setSpacing(1)
         title = QLabel("SOUNDBOARD")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Click a sound or press its hotkey. Drop MP3 / WAV / OGG files anywhere on the board to add them.")
+        subtitle = QLabel("Click a sound or press its hotkey. Switch packs with the selector.")
         subtitle.setObjectName("Hint")
         titles.addWidget(title)
         titles.addWidget(subtitle)
@@ -51,12 +45,6 @@ class SoundboardPage(QWidget):
         self.pack_combo.setToolTip("Active sound pack (one pack is active at a time)")
         self.pack_combo.currentIndexChanged.connect(self._on_pack_selected)
         header.addWidget(self.pack_combo)
-
-        self.add_button = QPushButton("＋ Add sounds")
-        self.add_button.setObjectName("PrimaryButton")
-        self.add_button.setToolTip("Add MP3 / WAV / OGG / FLAC files to the active pack")
-        self.add_button.clicked.connect(self._choose_files)
-        header.addWidget(self.add_button)
         root.addLayout(header)
 
         # ---- pack header card ---------------------------------------------
@@ -93,22 +81,11 @@ class SoundboardPage(QWidget):
         bl = QVBoxLayout(self.board_container)
         bl.setContentsMargins(0, 0, 6, 6)
         bl.setSpacing(10)
-        self.drop_hint = QFrame()
-        self.drop_hint.setObjectName("DropZone")
-        dh = QHBoxLayout(self.drop_hint)
-        dh.setContentsMargins(14, 10, 14, 10)
-        self.drop_label = QLabel("Drop MP3 / WAV / OGG files here to add them to this pack")
-        self.drop_label.setObjectName("Hint")
-        self.drop_label.setAlignment(Qt.AlignCenter)
-        dh.addWidget(self.drop_label)
-        bl.addWidget(self.drop_hint)
         self.grid = SoundboardGrid()
         self.grid.play_requested.connect(self._on_play)
         self.grid.edit_requested.connect(self.edit_requested)
-        self.grid.remove_requested.connect(self._on_remove)
-        self.grid.files_dropped.connect(self._on_files_dropped)
         bl.addWidget(self.grid)
-        self.empty_label = QLabel("This pack has no sounds yet.\nClick “＋ Add sounds” or drop MP3 / WAV / OGG / FLAC files here.")
+        self.empty_label = QLabel("This pack has no sounds.")
         self.empty_label.setObjectName("Hint")
         self.empty_label.setAlignment(Qt.AlignCenter)
         self.empty_label.setMinimumHeight(140)
@@ -155,7 +132,6 @@ class SoundboardPage(QWidget):
         self.grid.set_sounds(pack.sounds, missing_ids=set(self.ctx.missing_audio), taken_hotkeys=taken)
         self.empty_label.setVisible(len(pack.sounds) == 0)
         self.grid.setVisible(len(pack.sounds) > 0)
-        self.drop_hint.setVisible(len(pack.sounds) > 0)
 
     def set_playing_ids(self, ids: set[str]) -> None:
         self.grid.set_playing_ids(ids)
@@ -172,46 +148,3 @@ class SoundboardPage(QWidget):
 
     def _on_play(self, sound_id: str) -> None:
         self.ctx.trigger_sound(sound_id, "click")
-
-    def _on_remove(self, sound_id: str) -> None:
-        pack = self.ctx.active_pack
-        sound = pack.sound_by_id(sound_id) if pack else None
-        if sound is None:
-            return
-        answer = QMessageBox.question(
-            self,
-            "Remove sound",
-            f"Remove “{sound.title}” from the pack '{pack.name}'?\nThe audio file is deleted from the pack folder.",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if answer == QMessageBox.Yes:
-            if self.ctx.remove_sound(sound_id):
-                self.refresh_board()
-                self.board_changed.emit()
-
-    def _choose_files(self) -> None:
-        files, _ = QFileDialog.getOpenFileNames(
-            self,
-            "Add sounds to the active pack",
-            "",
-            "Audio files (*.mp3 *.wav *.ogg *.flac);;All files (*)",
-        )
-        if files:
-            self.add_files([Path(f) for f in files])
-
-    def _on_files_dropped(self, files: list) -> None:
-        self.add_files([Path(f) for f in files])
-
-    def add_files(self, files: list[Path]) -> int:
-        added = 0
-        for path in files:
-            if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
-                self.ctx.emit("warning", f"'{path.name}' is not an MP3, WAV, OGG or FLAC file.")
-                continue
-            if self.ctx.add_sound_from_file(path) is not None:
-                added += 1
-        if added:
-            self.refresh_board()
-            self.board_changed.emit()
-        return added

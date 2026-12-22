@@ -4,6 +4,49 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-22
+
+Slimmed-down free edition. The built-in library and core soundboard stay; features that
+belong in the separate paid Havoc Pro edition were removed from this public repository.
+No Pro code, license keys or payment code is included here.
+
+### Removed from the free edition
+
+- **Add your own sounds:** the **＋ Add sounds** button, drag-and-drop of audio files,
+  the MP3/WAV/OGG/FLAC import pipeline and the file-normalisation import functions.
+- **Custom packs:** creating, editing and deleting packs and importing/exporting `.zip`
+  packs. The Packs page is now a read-only overview of the four built-in packs where you
+  pick the one active pack. One pack is active at a time.
+- **Sound editor extras:** editing display titles, trigger words (add/remove/suggest),
+  partial/final speech matching, the overlap rule selector, the per-sound scream flag and
+  deleting sounds. The editor keeps hotkey (with free-key helper and conflict warnings),
+  volume trim, cooldown and the enabled toggle. The fixed built-in trigger preset is shown
+  read-only.
+- **Advanced tuning in Settings:** high-pass, noise reduction, noise gate, voice gain and
+  block-size controls; dynamic volume matching tuning; global cooldown; scream trigger
+  tuning; and choosing a custom Vosk model folder. These run with built-in studio presets.
+- Associated code, GUI widgets, theme styles and tests. README, CONTRIBUTING, SECURITY,
+  THIRD-PARTY, screenshots, banner and social preview were updated to match the free
+  edition.
+
+### Added
+
+- A short note in the app, README and release notes that a separate paid **Havoc Pro**
+  edition is in development with your own sounds, custom packs, multiple active packs,
+  a full trigger editor and advanced audio/trigger tuning.
+- Updated sound editor with read-only built-in preset details.
+- Version bump to 1.1.0.
+
+### Kept in the free edition
+
+- 32 original sounds in 4 packs (Arcade Classics, Boss Battle, Cartoon Chaos,
+  Internet Brainrot), one active pack at a time.
+- Voice triggers, scream/loudness trigger, editable hotkeys with conflict memory, volume
+  trim and cooldown per sound, test-play.
+- Audio chain with fixed studio presets, monitor output, live dashboard (meters,
+  transcript, recent triggers with replay/undo), panic mute, system tray and offline Vosk
+  speech recognition.
+
 ## [1.0.0] - 2026-12-21
 
 First public release.

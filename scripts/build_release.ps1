@@ -128,7 +128,7 @@ if ($env:GITHUB_REF -like "refs/tags/v*") {
     foreach ($f in $files) { if (-not (Test-Path $f)) { throw "Release asset missing: $f" } }
     gh release view $tag 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        $notes = "Havoc $version for Windows 10/11 (64-bit).`n`nDownload Havoc-Setup-$version.exe and follow the wizard. The installer puts Havoc in C:\Program Files\Havoc, includes the 4 original sound packs (32 sounds, MIT) and the Vosk speech model, offers to install VB-Cable from vb-audio.com when it is missing (donationware by VB-Audio, www.vb-cable.com - not bundled), and can start Havoc right away.`n`nLicenses: MIT for Havoc and the generated sounds; notices and license texts are in THIRD-PARTY.md and havoc-licenses.zip."
+        $notes = "Havoc $version for Windows 10/11 (64-bit) - free edition.`n`nDownload Havoc-Setup-$version.exe and follow the wizard. The installer puts Havoc in C:\Program Files\Havoc, includes the 4 original sound packs (32 sounds, MIT) and the Vosk speech model, offers to install VB-Cable from vb-audio.com when it is missing (donationware by VB-Audio, www.vb-cable.com - not bundled), and can start Havoc right away.`n`nThis release is the slimmer free edition: the 32 built-in sounds in 4 packs stay, with editable hotkeys, volume trim, cooldown and on/off per sound. Your own sounds, custom packs, a trigger editor and advanced tuning are planned for the separate Havoc Pro edition. See README.md and CHANGELOG.md for details.`n`nLicenses: MIT for Havoc and the generated sounds; notices and license texts are in THIRD-PARTY.md and havoc-licenses.zip."
         gh release create $tag --title "Havoc $version" --notes $notes --latest
         if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
     }
