@@ -309,6 +309,7 @@ class TestSettingsAndLiveSwitch:
 
     def test_live_window_retranslation_and_rtl(self, window, ctx, fake_hotkeys, qapp):
         from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
 
         from havoc.config import Settings
 
@@ -318,6 +319,7 @@ class TestSettingsAndLiveSwitch:
         s = Settings.from_dict(ctx.settings.to_dict())
         s.ui_language = "ar"
         ctx.apply_settings(s)
+        QTest.qWait(150)
         qapp.processEvents()
         assert get_language() == "ar"
         assert qapp.layoutDirection() == Qt.RightToLeft
@@ -329,6 +331,7 @@ class TestSettingsAndLiveSwitch:
         s2 = Settings.from_dict(ctx.settings.to_dict())
         s2.ui_language = "ja"
         ctx.apply_settings(s2)
+        QTest.qWait(150)
         qapp.processEvents()
         assert qapp.layoutDirection() == Qt.LeftToRight
         assert window.windowTitle() == tr("Havoc — Live Meme Soundboard")
