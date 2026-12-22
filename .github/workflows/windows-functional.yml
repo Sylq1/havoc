@@ -1,0 +1,31 @@
+name: Windows language behaviour check
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run Windows language behaviour check
+        shell: pwsh
+        run: |
+          python .github/functional_check.py --data-dir "${{ runner.temp }}\havoc-functional" --output functional-check\windows-check.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git config user.name "Sylq1"
+          git config user.email "Sylq1@users.noreply.github.com"
+          git add -f functional-check
+          git commit -m "Add Windows language behaviour check evidence"
+          git push origin HEAD:refs/heads/functional-check --force
