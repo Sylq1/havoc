@@ -4,6 +4,33 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-12-22
+
+### Fixed
+
+- Sound editor no longer clips at the minimum window width and in long or RTL
+  languages on Windows: long form rows wrap, the hotkey controls stack cleanly and the
+  enabled toggle wraps its label. A regression test covers Russian, Greek, Hindi,
+  French, Polish, German, Arabic and Hebrew at 1060×749.
+- Cleaned up machine translations across the 39 UI languages for visible labels such as
+  "Use free key", "Soundboard", "Clear", "Save changes", "Revert", "Cooldown",
+  "Volume trim" and "Panic mute" (including Greek, Hebrew, Hindi, Portuguese and Thai).
+- Windows UI screenshot capture no longer writes debug files; the layout check reports
+  0 issues across 19 languages × 11 screens (209 PNG screenshots).
+
+### Changed
+
+- The Windows installer screenshot helper waits for the setup log success line instead
+  of polling window classes, so multilingual capture runs finish within the CI timeout.
+- Version bump to 1.1.2.
+
+### Verified
+
+- Windows CI functional check: the UI language follows Windows, switches live between
+  English, Dutch and Arabic (RTL), stays after a restart and falls back to English for
+  unknown languages.
+- Release v1.1.2 uses the same six asset names as v1.1.1.
+
 ## [1.1.1] - 2026-12-22
 
 ### Added

@@ -191,12 +191,13 @@ foreach ($lang in $languageList) {
             $proc.Refresh()
             $waited++
         }
-        Start-Sleep -Milliseconds 6000
         $settle = 0
-        while ($settle -lt 120 -and -not $proc.HasExited) {
-            $hwnd = Find-InstallerWindow $proc.Id $exe
-            if ($hwnd -eq [IntPtr]::Zero) { break }
-            if (-not (Has-VisibleProgress $hwnd)) { break }
+        while ($settle -lt 180 -and -not $proc.HasExited) {
+            if (Test-Path $setupLog) {
+                try {
+                    if (Select-String -Path $setupLog -Pattern 'Installation process succeeded' -Quiet -ErrorAction SilentlyContinue) { break }
+                } catch {}
+            }
             Start-Sleep -Milliseconds 500
             $settle++
         }

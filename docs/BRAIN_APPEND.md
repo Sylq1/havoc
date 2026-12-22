@@ -58,3 +58,42 @@ repository instead.
   names as v1.1.0: `Havoc-Setup-1.1.1.exe`, `Havoc-1.1.1-portable.zip`,
   `havoc-licenses.zip`, `havoc-data-packs.zip`, `havoc-icons.zip`,
   `vosk-model-small-en-us-0.15.zip`.
+
+## 2026-12-22 — Round 2: Windows UI/installer screenshots and v1.1.2
+
+- **Vault check:** `C:\Users\Yesse\Documents\AI knowledge\AI knowledge\Dirk\Index.md`
+  is still not reachable from the cloud VM; notes stay in this file.
+- **Windows UI screenshots:** CI captured 19 languages × 11 screens = **209 PNGs**
+  (EN, NL, DE, FR, ES, IT, PL, RU, EL, TR, AR, HE, HI, TH, JA, KO, ZH-Hans,
+  ZH-Hant, PT) on windows-latest, including main window, Settings and language list,
+  soundboard, Sounds editor, Packs, Dashboard, dialogs, tray menu and error banner.
+  `round2-shots/layout-report.json` reports **0 layout issues**. Screens reviewed:
+  every language's main/settings/sounds/dashboard/dialogs/tray, with fixes for blank
+  Settings, tagline/sidebar wrapping, RTL mirroring and RTL spinboxes, Thai badge,
+  Greek wording, dashboard meter titles/table, and Sounds editor clipping in RU, HI,
+  EL, PL, FR, IT, TR and AR.
+- **Sounds editor fix (v1.1.2):** new `WrapCheckBox` widget in `havoc/gui/widgets.py`;
+  `QFormLayout.WrapLongRows` and a stacked hotkey/Clear/Use-free-key row in
+  `havoc/gui/sounds_page.py`; label re-translated on language change. Regression test
+  `test_sounds_editor_form_fits_scroll_card` (ru, el, hi, fr, pl, de, ar, he at
+  1060×749) added to `tests/test_i18n.py`. Local geometry sweep over all 39 languages
+  at widths 1060 and 960: 0 clipped cards.
+- **Translations:** cleaned 130 machine-translated values across 39 languages for
+  visible labels (`Use free key`, `Clear`, `Revert`, `Save changes`, `Cooldown`,
+  `Volume trim`, `Soundboard`, Greek `Hotkey`/preset/hint/live badge, Hebrew
+  `Audio`/preset, French panic-mute texts, Portuguese/Hindi hints and search).
+- **Windows functional check:** PASS on windows-latest — auto language en-US→en,
+  live switch nl→ar (RTL)→nl, restart keeps nl, unknown `xx` falls back to English,
+  and `set_language('xx')` resolves to English.
+- **Installer wizard:** Inno Setup 39 languages (`ShowLanguageDialog=auto`,
+  modern dynamic wizard); Hindi = English wizard messages + Hindi options. Checked
+  Dutch wizard; v1.1.2 capture script now waits for `Installation process succeeded`
+  in the setup log instead of slow window-class polling. Final capture run covers NL,
+  AR, HE, HI, ZH-Hans, ZH-Hant, JA and KO on Windows.
+- **Tests:** full local Linux suite 587 passed, 3 skipped (skips need Vosk model or
+  PortAudio); `tests/test_i18n.py` includes the new clipping test.
+- **Release:** tag `v1.1.2` builds Windows installer/portable ZIP and publishes the
+  same six asset names: `Havoc-Setup-1.1.2.exe`, `Havoc-1.1.2-portable.zip`,
+  `havoc-licenses.zip`, `havoc-data-packs.zip`, `havoc-icons.zip`,
+  `vosk-model-small-en-us-0.15.zip`. MIT, no Pro code, no Stripe or private-repo
+  references.
