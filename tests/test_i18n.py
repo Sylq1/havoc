@@ -425,6 +425,8 @@ class TestLayoutAndTranslationRegression:
         page = window.sounds_page
         assert page.trim_spin.layoutDirection() == Qt.LeftToRight
         assert page.cooldown_spin.layoutDirection() == Qt.LeftToRight
+        assert page.trim_spin.lineEdit().layoutDirection() == Qt.LeftToRight
+        assert page.cooldown_spin.lineEdit().layoutDirection() == Qt.LeftToRight
 
     @pytest.mark.parametrize("lang", ["el", "he", "hi"])
     def test_panic_status_message_is_natural(self, lang):
