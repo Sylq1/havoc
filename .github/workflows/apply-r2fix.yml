@@ -14,7 +14,7 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat .github/fixr6a.b64 .github/fixr6b.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
+          cat .github/fixr6a.b64 .github/fixr6b.b64 > /tmp/fix.xz
           mkdir -p /tmp/fix
           xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
           git apply --unidiff-zero --check /tmp/fix/fix.patch
