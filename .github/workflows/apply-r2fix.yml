@@ -17,8 +17,8 @@ jobs:
           cat .github/fixr6a.b64 .github/fixr6b.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
           mkdir -p /tmp/fix
           xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
-          git apply --check /tmp/fix/fix.patch
-          git apply /tmp/fix/fix.patch
+          git apply --unidiff-zero --check /tmp/fix/fix.patch
+          git apply --unidiff-zero /tmp/fix/fix.patch
           git rm .github/fixr6a.b64 .github/fixr6b.b64
           git config user.name "Sylq1"
           git config user.email "Sylq1@users.noreply.github.com"
