@@ -1,0 +1,20 @@
+name: CI diagnostics
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch failed job log tail
+        run: |
+          curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Sylq1/havoc/actions/jobs/157708390016/logs" -o /tmp/job.log
+          tail -n 300 /tmp/job.log > ci-tail.txt || true
+          git config user.name "Sylq1"
+          git config user.email "Sylq1@users.noreply.github.com"
+          git add ci-tail.txt
+          git commit -m "Add temporary CI log tail"
+          git push origin HEAD:refs/heads/ci-diag --force
