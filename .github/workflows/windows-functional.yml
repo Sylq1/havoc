@@ -24,6 +24,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONPATH: ${{ github.workspace }}
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: "1"
         run: |
           $out = "functional-check\windows-check.txt"
           New-Item -ItemType Directory -Force functional-check | Out-Null
