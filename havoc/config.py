@@ -10,6 +10,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+from .i18n import _code as _language_code
+
 SETTINGS_FILENAME = "settings.json"
 
 
@@ -57,6 +59,7 @@ class Settings:
     panic_hotkey: str = "Ctrl+Alt+M"
 
     # --- interface ------------------------------------------------------------
+    ui_language: str = "auto"             # "auto" = follow Windows; else a UI language code
     minimize_to_tray: bool = True
     start_minimized: bool = False
     show_notifications: bool = True
@@ -121,6 +124,11 @@ class Settings:
         self.global_cooldown_s = _clamp(self.global_cooldown_s, 0.0, 10.0)
         if not isinstance(self.taken_hotkeys, dict):
             self.taken_hotkeys = {}
+        raw_language = str(self.ui_language or "").strip().lower()
+        if raw_language in ("", "auto", "system", "default"):
+            self.ui_language = "auto"
+        else:
+            self.ui_language = _language_code(raw_language) or "auto"
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:

@@ -21,8 +21,10 @@ from PySide6.QtWidgets import (
 
 from .. import __version__
 from ..audio.devices import VB_CABLE_HELP
+from ..i18n import tr
 from .dashboard_page import DashboardPage
 from .icon import make_logo_pixmap
+from ..i18n_qt import apply_language_ui, retranslate_root, trw
 from .packs_page import PacksPage
 from .settings_page import SettingsPage
 from .soundboard_page import SoundboardPage
@@ -66,7 +68,7 @@ class MainWindow(QMainWindow):
         self._last_reject_text = ""
         self._last_reject_time = 0.0
 
-        self.setWindowTitle("Havoc — Live Meme Soundboard")
+        trw(self, "Havoc — Live Meme Soundboard", prop="windowTitle")
         self.resize(1320, 840)
         self.setMinimumSize(1060, 680)
 
@@ -92,9 +94,9 @@ class MainWindow(QMainWindow):
         brand.addWidget(logo)
         brand_text = QVBoxLayout()
         brand_text.setSpacing(0)
-        app_title = QLabel("HAVOC")
+        app_title = QLabel(tr("HAVOC"))
         app_title.setObjectName("AppTitle")
-        tagline = QLabel("LIVE MEME MIXER")
+        tagline = QLabel(tr("LIVE MEME MIXER"))
         tagline.setObjectName("AppTagline")
         brand_text.addWidget(app_title)
         brand_text.addWidget(tagline)
@@ -106,7 +108,7 @@ class MainWindow(QMainWindow):
         self._nav_group = QButtonGroup(self)
         self._nav_group.setExclusive(True)
         for icon, label, index in NAV_ITEMS:
-            btn = QPushButton(f"  {icon}   {label}")
+            btn = QPushButton(f"  {icon}   {tr(label)}")
             btn.setObjectName("NavButton")
             btn.setCheckable(True)
             btn.setCursor(Qt.PointingHandCursor)
@@ -123,9 +125,9 @@ class MainWindow(QMainWindow):
         self.sidebar_panic.setWordWrap(True)
         self.sidebar_panic.setStyleSheet("color: #ff9aa5; font-weight: 700;")
         sb.addWidget(self.sidebar_panic)
-        version = QLabel(f"v{__version__} · offline · local")
-        version.setObjectName("Hint")
-        sb.addWidget(version)
+        self.version_label = QLabel(tr("v{version} · offline · local", version=__version__))
+        self.version_label.setObjectName("Hint")
+        sb.addWidget(self.version_label)
         outer.addWidget(sidebar)
 
         # ============================================================ main col
@@ -148,16 +150,16 @@ class MainWindow(QMainWindow):
             badge.setObjectName("Badge")
             tb.addWidget(badge)
         tb.addStretch(1)
-        self.audio_toggle_btn = QPushButton("▶ Start audio")
+        self.audio_toggle_btn = QPushButton(tr("▶ Start audio"))
         self.audio_toggle_btn.setObjectName("GhostButton")
-        self.audio_toggle_btn.setToolTip("Start or stop the microphone / virtual cable / monitor audio engine")
+        self.audio_toggle_btn.setToolTip(tr("Start or stop the microphone / virtual cable / monitor audio engine"))
         self.audio_toggle_btn.clicked.connect(self._toggle_audio)
         tb.addWidget(self.audio_toggle_btn)
-        self.panic_btn = QPushButton("⛔ PANIC MUTE")
+        self.panic_btn = QPushButton(tr("⛔ PANIC MUTE"))
         self.panic_btn.setObjectName("PanicButton")
         self.panic_btn.setCheckable(True)
         self.panic_btn.setCursor(Qt.PointingHandCursor)
-        self.panic_btn.setToolTip("Instantly silence your microphone output and stop all sounds")
+        self.panic_btn.setToolTip(tr("Instantly silence your microphone output and stop all sounds"))
         self.panic_btn.clicked.connect(self._on_panic_clicked)
         tb.addWidget(self.panic_btn)
         mc.addWidget(topbar)
@@ -172,18 +174,18 @@ class MainWindow(QMainWindow):
         bl.addWidget(self.fallback_banner)
         if self.ctx.fallback_notice:
             self.fallback_label.setText(
-                "⚠ Program Files is not writable — " + self.ctx.fallback_notice
+                tr("⚠ Program Files is not writable — {notice}", notice=self.ctx.fallback_notice)
             )
             self._style_banner(self.fallback_label, "warn")
         else:
             self.fallback_banner.setVisible(False)
 
         self.audio_banner, self.audio_label, audio_actions = self._make_banner()
-        retry_btn = QPushButton("Retry audio")
+        retry_btn = QPushButton(tr("Retry audio"))
         retry_btn.setObjectName("GhostButton")
         retry_btn.clicked.connect(self.start_audio_auto)
         audio_actions.addWidget(retry_btn)
-        settings_btn = QPushButton("Audio settings")
+        settings_btn = QPushButton(tr("Audio settings"))
         settings_btn.setObjectName("GhostButton")
         settings_btn.clicked.connect(lambda: self.go_to(PAGE_SETTINGS))
         audio_actions.addWidget(settings_btn)
@@ -191,7 +193,7 @@ class MainWindow(QMainWindow):
         bl.addWidget(self.audio_banner)
 
         self.vosk_banner, self.vosk_label, vosk_actions = self._make_banner()
-        vbtn = QPushButton("Speech settings")
+        vbtn = QPushButton(tr("Speech settings"))
         vbtn.setObjectName("GhostButton")
         vbtn.clicked.connect(lambda: self.go_to(PAGE_SETTINGS))
         vosk_actions.addWidget(vbtn)
@@ -219,7 +221,7 @@ class MainWindow(QMainWindow):
         mc.addWidget(self.stack, 1)
 
         self.setStatusBar(QStatusBar(self))
-        self.statusBar().showMessage("Havoc ready.", 3000)
+        self.statusBar().showMessage(tr("Havoc ready."), 3000)
 
         # ---- signals ------------------------------------------------------
         self.soundboard_page.edit_requested.connect(self.open_sound_editor)
@@ -331,6 +333,7 @@ class MainWindow(QMainWindow):
         self.packs_page.refresh()
 
     def _on_settings_saved(self) -> None:
+        self.retranslate()
         self.settings_page._populate_device_combos(
             {"input": self.settings_page.input_combo.currentData() or "",
              "primary": self.settings_page.primary_combo.currentText().strip(),
@@ -338,31 +341,56 @@ class MainWindow(QMainWindow):
         )
         self.refresh_all()
 
+    def retranslate(self) -> None:
+        """Re-apply the active UI language to every visible text."""
+        app = QApplication.instance()
+        if app is not None:
+            apply_language_ui(app, self)
+        retranslate_root(self)
+        for icon, label, index in NAV_ITEMS:
+            btn = self.nav_buttons.get(index)
+            if btn is not None:
+                btn.setText(f"  {icon}   {tr(label)}")
+        self.version_label.setText(tr("v{version} · offline · local", version=__version__))
+        for page in (
+            self.soundboard_page, self.sounds_page, self.packs_page,
+            self.dashboard_page, self.settings_page,
+        ):
+            method = getattr(page, "retranslate", None)
+            if callable(method):
+                method()
+        if self.tray is not None:
+            method = getattr(self.tray, "retranslate", None)
+            if callable(method):
+                method()
+        self._refresh_badges(self.ctx.engine.metrics())
+        self._last_reject_time = 0.0
+
     # ------------------------------------------------------------- audio/panic
     def start_audio_auto(self) -> bool:
         self._user_started_audio = False
         ok = self.ctx.start_audio()
         if not ok:
-            self._handle_audio_error(self.ctx.audio_error or "Audio could not be started.", user_initiated=False)
+            self._handle_audio_error(self.ctx.audio_error or tr("Audio could not be started."), user_initiated=False)
         return ok
 
     def _toggle_audio(self) -> None:
         if self.ctx.engine.running or self.ctx.engine.io is not None:
             self.ctx.stop_audio()
-            self.statusBar().showMessage("Audio stopped.", 3000)
+            self.statusBar().showMessage(tr("Audio stopped."), 3000)
             return
         self._user_started_audio = True
         if not self.ctx.start_audio():
-            self._handle_audio_error(self.ctx.audio_error or "Audio could not be started.", user_initiated=True)
+            self._handle_audio_error(self.ctx.audio_error or tr("Audio could not be started."), user_initiated=True)
 
     def _handle_audio_error(self, text: str, *, user_initiated: bool) -> None:
         if "VB-Cable" in text or "CABLE Input" in text:
-            text = VB_CABLE_HELP if "VB-Cable was not found" in text else text
+            text = tr(VB_CABLE_HELP) if "VB-Cable was not found" in text else text
         self._show_audio_error(text)
         if self.tray is not None:
-            self.tray.notify("Havoc: audio problem", text, 7000)
+            self.tray.notify(tr("Havoc: audio problem"), text, 7000)
         if user_initiated:
-            QMessageBox.warning(self, "Havoc could not start the audio", text)
+            QMessageBox.warning(self, tr("Havoc could not start the audio"), text)
 
     def _on_panic_clicked(self, checked: bool) -> None:
         self.ctx.set_panic(checked)
@@ -376,18 +404,18 @@ class MainWindow(QMainWindow):
                 self.settings_page.save_label.setText("⚠ " + str(payload))
             elif kind == "audio_started":
                 self._hide_audio_error()
-                name = payload or "audio device"
-                self.statusBar().showMessage(f"Audio live → {name}", 4000)
+                name = payload or tr("audio device")
+                self.statusBar().showMessage(tr("Audio live → {name}", name=name), 4000)
             elif kind == "audio_stopped":
                 pass
             elif kind == "warning":
                 self.show_notice("warn", "⚠ " + str(payload))
                 if self.tray is not None:
-                    self.tray.notify("Havoc", str(payload), 5000)
+                    self.tray.notify(tr("Havoc"), str(payload), 5000)
             elif kind == "error":
                 self.show_notice("error", "⚠ " + str(payload), timeout_ms=12000)
                 if self.tray is not None:
-                    self.tray.notify("Havoc: error", str(payload), 6000)
+                    self.tray.notify(tr("Havoc: error"), str(payload), 6000)
             elif kind == "info":
                 self.statusBar().showMessage(str(payload), 5000)
             elif kind == "log":
@@ -408,8 +436,13 @@ class MainWindow(QMainWindow):
                 self.settings_page._update_taken_list()
             elif kind == "panic":
                 active = bool(payload)
-                self.statusBar().showMessage("PANIC MUTE ON — output silenced." if active else "Panic mute off — live again.", 3000)
+                self.statusBar().showMessage(
+                    tr("PANIC MUTE ON — output silenced.") if active else tr("Panic mute off — live again."),
+                    3000,
+                )
                 self.soundboard_page.refresh_board()
+            elif kind == "language":
+                self.retranslate()
             elif kind == "rejected":
                 sound_id, reason = payload  # type: ignore[misc]
                 # Rate-limit status feedback so Vosk partials do not spam it.
@@ -420,11 +453,13 @@ class MainWindow(QMainWindow):
                     pack = self.ctx.active_pack
                     sound = pack.sound_by_id(sound_id) if pack else None
                     title = sound.title if sound else sound_id
-                    self.statusBar().showMessage(f"{title}: {REJECT_TEXT.get(reason, reason)}", 2200)
+                    self.statusBar().showMessage(f"{title}: {tr(REJECT_TEXT.get(reason, reason))}", 2200)
                     self._last_reject_time = now
             elif kind == "undo":
                 entry = payload
-                self.statusBar().showMessage(f"Undone: {getattr(entry, 'title', '')} (sound stopped)", 2500)
+                self.statusBar().showMessage(
+                    tr("Undone: {title} (sound stopped)", title=getattr(entry, "title", "")), 2500
+                )
 
     # -------------------------------------------------------------- live tick
     def _tick(self) -> None:
@@ -437,7 +472,7 @@ class MainWindow(QMainWindow):
             self._refresh_badges(metrics)
             self._sync_panic_button()
         except Exception as exc:  # never let a UI tick crash the app
-            self.statusBar().showMessage(f"UI error: {exc}", 3000)
+            self.statusBar().showMessage(tr("UI error: {error}", error=exc), 3000)
 
     def _set_badge(self, label: QLabel, text: str, state: str) -> None:
         label.setText(text)
@@ -447,47 +482,56 @@ class MainWindow(QMainWindow):
 
     def _refresh_badges(self, metrics) -> None:
         if metrics.running:
-            self._set_badge(self.badge_audio, "● AUDIO LIVE", "ok")
+            self._set_badge(self.badge_audio, tr("● AUDIO LIVE"), "ok")
         elif self.ctx.audio_error:
-            self._set_badge(self.badge_audio, "⚠ AUDIO ERROR", "error")
+            self._set_badge(self.badge_audio, tr("⚠ AUDIO ERROR"), "error")
         else:
-            self._set_badge(self.badge_audio, "○ AUDIO OFF", "warn")
+            self._set_badge(self.badge_audio, tr("○ AUDIO OFF"), "warn")
         if metrics.running and metrics.monitor_active:
-            self._set_badge(self.badge_monitor, f"🎧 MONITOR ON · {int(round(self.ctx.settings.monitor_volume * 100))}%", "ok")
+            pct = int(round(self.ctx.settings.monitor_volume * 100))
+            self._set_badge(self.badge_monitor, tr("🎧 MONITOR ON · {pct}%", pct=pct), "ok")
         else:
-            self._set_badge(self.badge_monitor, "🎧 MONITOR OFF", "")
+            self._set_badge(self.badge_monitor, tr("🎧 MONITOR OFF"), "")
         state = self.ctx.vosk_state
         if state == "listening":
-            self._set_badge(self.badge_speech, "🎙 SPEECH ON", "ok")
+            self._set_badge(self.badge_speech, tr("🎙 SPEECH ON"), "ok")
         elif state == "loading":
-            self._set_badge(self.badge_speech, "🎙 SPEECH LOADING…", "warn")
+            self._set_badge(self.badge_speech, tr("🎙 SPEECH LOADING…"), "warn")
         elif state == "error":
-            self._set_badge(self.badge_speech, "⚠ SPEECH ERROR", "error")
+            self._set_badge(self.badge_speech, tr("⚠ SPEECH ERROR"), "error")
         else:
-            self._set_badge(self.badge_speech, "🎙 SPEECH OFF", "")
+            self._set_badge(self.badge_speech, tr("🎙 SPEECH OFF"), "")
         res = self.ctx.hotkey_result
         if res is None:
-            self._set_badge(self.badge_hotkeys, "⌨ HOTKEYS —", "")
+            self._set_badge(self.badge_hotkeys, tr("⌨ HOTKEYS —"), "")
         else:
             taken = sum(1 for code in res.failed.values() if code == "taken")
             unavailable = res.failed and all(code == "unavailable" for code in res.failed.values())
             if unavailable:
-                self._set_badge(self.badge_hotkeys, "⌨ HOTKEYS: WINDOWS ONLY", "")
+                self._set_badge(self.badge_hotkeys, tr("⌨ HOTKEYS: WINDOWS ONLY"), "")
             elif taken:
-                self._set_badge(self.badge_hotkeys, f"⌨ {len(res.registered)} HOTKEYS · {taken} TAKEN", "warn")
+                self._set_badge(
+                    self.badge_hotkeys,
+                    tr("⌨ {n} HOTKEYS · {t} TAKEN", n=len(res.registered), t=taken),
+                    "warn",
+                )
             else:
-                self._set_badge(self.badge_hotkeys, f"⌨ {len(res.registered)} HOTKEYS LIVE", "ok")
-        self.audio_toggle_btn.setText("■ Stop audio" if metrics.running else "▶ Start audio")
+                self._set_badge(
+                    self.badge_hotkeys,
+                    tr("⌨ {n} HOTKEYS LIVE", n=len(res.registered)),
+                    "ok",
+                )
+        self.audio_toggle_btn.setText(tr("■ Stop audio") if metrics.running else tr("▶ Start audio"))
         self.sidebar_status.setText(
-            f"Latency ≈ {metrics.latency_ms:.0f} ms\nOut: {metrics.primary_name or '—'}"
-            if metrics.running else "Audio engine is stopped."
+            tr("Latency ≈ {ms:.0f} ms\nOut: {out}", ms=metrics.latency_ms, out=metrics.primary_name or "—")
+            if metrics.running else tr("Audio engine is stopped.")
         )
-        hk = self.ctx.settings.panic_hotkey or "no hotkey"
+        hk = self.ctx.settings.panic_hotkey or tr("no hotkey")
         if metrics.panic:
-            self.panic_btn.setText(f"⛔ MUTED · PRESS {hk} TO RESUME")
-            self.sidebar_panic.setText("PANIC MUTE ACTIVE — output silenced")
+            self.panic_btn.setText(tr("⛔ MUTED · PRESS {hk} TO RESUME", hk=hk))
+            self.sidebar_panic.setText(tr("PANIC MUTE ACTIVE — output silenced"))
         else:
-            self.panic_btn.setText(f"⛔ PANIC MUTE  ·  {hk}")
+            self.panic_btn.setText(tr("⛔ PANIC MUTE  ·  {hk}", hk=hk))
             self.sidebar_panic.setText("")
 
     def _sync_panic_button(self) -> None:
@@ -518,8 +562,12 @@ class MainWindow(QMainWindow):
             self.hide()
             if not self._tray_hint_shown:
                 self._tray_hint_shown = True
-                hk = self.ctx.settings.panic_hotkey or "the panic button"
-                self.tray.notify("Havoc is still running", f"Minimised to the tray. Panic mute: {hk}. Right-click the tray icon to quit.", 4000)
+                hk = self.ctx.settings.panic_hotkey or tr("the panic button")
+                self.tray.notify(
+                    tr("Havoc is still running"),
+                    tr("Minimised to the tray. Panic mute: {hk}. Right-click the tray icon to quit.", hk=hk),
+                    4000,
+                )
             return
         self._timer.stop()
         event.accept()

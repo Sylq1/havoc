@@ -8,6 +8,8 @@ from collections import deque
 from dataclasses import dataclass, replace
 from typing import Callable
 
+from .i18n import tr
+
 
 @dataclass
 class HistoryEntry:
@@ -27,7 +29,7 @@ class HistoryEntry:
 
     @property
     def source_label(self) -> str:
-        return {
+        label = {
             "hotkey": "Hotkey",
             "click": "Click",
             "manual": "Manual",
@@ -35,6 +37,7 @@ class HistoryEntry:
             "scream": "Scream",
             "replay": "Replay",
         }.get(self.source, self.source.title() or "Manual")
+        return tr(label)
 
 
 SOURCE_ICONS = {

@@ -13,6 +13,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from .i18n import tr
 from .models import Sound, SoundPack, slugify, utc_now_iso
 
 
@@ -63,7 +64,7 @@ class PackStore:
         base = self.pack_dir(pack.id).resolve()
         candidate = (base / sound.file).resolve()
         if base != candidate and base not in candidate.parents:
-            raise PackError(f"Sound path escapes the pack folder: {sound.file}")
+            raise PackError(tr("Sound path escapes the pack folder: {file}", file=sound.file))
         return candidate
 
     # -------------------------------------------------------------- listing
@@ -92,15 +93,15 @@ class PackStore:
     def load(self, pack_id: str) -> SoundPack:
         path = self.pack_json(pack_id)
         if not path.is_file():
-            raise PackNotFoundError(f"Sound pack '{pack_id}' does not exist.")
+            raise PackNotFoundError(tr("Sound pack '{id}' does not exist.", id=pack_id))
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise PackError(f"Could not read pack '{pack_id}': {exc}") from exc
+            raise PackError(tr("Could not read pack '{v0}': {v1}", v0=pack_id, v1=exc)) from exc
         try:
             pack = SoundPack.from_dict(data)
         except (ValueError, TypeError) as exc:
-            raise PackError(f"Pack '{pack_id}' is invalid: {exc}") from exc
+            raise PackError(tr("Pack '{v0}' is invalid: {v1}", v0=pack_id, v1=exc)) from exc
         # The folder name is the source of truth for the pack id.
         pack.id = slugify(pack_id, "pack")
         return pack

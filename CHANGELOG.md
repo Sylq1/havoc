@@ -4,6 +4,40 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-22
+
+### Added
+
+- **39 UI languages** in the free app: English, Nederlands, Français, Deutsch, Español,
+  Italiano, Português, Português (Brasil), Polski, Čeština, Slovenčina, Magyar, Română,
+  Български, Ελληνικά, Hrvatski, Српски, Slovenščina, Svenska, Dansk, Norsk, Suomi, Eesti,
+  Latviešu, Lietuvių, Українська, Русский, Türkçe, العربية, עברית, हिन्दी, Bahasa Indonesia,
+  Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简体中文 and 繁體中文.
+- Complete translated UI: menus, buttons, tooltips, Settings, dialogs, error messages,
+  tray menu, hotkey and trigger screens, dashboard, sound and pack editors, and the Vosk
+  model language name. The offline Vosk model stays US-English (English trigger words).
+- Interface language setting in **Settings → General → Interface language**: *Automatic
+  (system language)* follows Windows, or pick any of the 39 languages. The choice is saved
+  in `settings.json` and applies live without restart.
+- Missing, empty or whitespace-only translations fall back to the English source text.
+- Right-to-left layout for Arabic and Hebrew; Windows font fallback for CJK, Devanagari,
+  Thai, Cyrillic, Greek, Arabic, Hebrew and Latin text without bundling fonts.
+- **Installer in 39 languages** with automatic Windows language selection
+  (`ShowLanguageDialog=auto`), translated shortcut, uninstall and VB-Cable task labels in
+  all 39 languages. Hindi uses the English wizard messages with Hindi option labels.
+  Inno Setup language files are unmodified copies from `jrsoftware/issrc` (Inno Setup
+  license); see `installer/Languages/NOTICE.txt`.
+- `tests/test_i18n.py`: checks 39 languages, identical key counts, no missing or empty
+  values, placeholder consistency, code-key coverage, English fallback, language
+  detection (locale environment and Windows LANGIDs), RTL, font fallback, Settings
+  persistence, live language switching and installer language coverage.
+
+### Changed
+
+- Version bump to 1.1.1.
+- README, THIRD-PARTY.md and docs/BRAIN_APPEND.md document the language support and
+  installer language licences.
+
 ## [1.1.0] - 2026-12-22
 
 Slimmed-down free edition. The built-in library and core soundboard stay; features that

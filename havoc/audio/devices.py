@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ..i18n import tr
+
 VB_CABLE_HELP = (
     "VB-Cable was not found. Havoc sends your voice to the virtual microphone "
     "'CABLE Input'. Install VB-Cable (free) from https://vb-audio.com/Cable/ , "
@@ -52,8 +54,11 @@ def import_sounddevice():
         return sd
     except Exception as exc:  # OSError when PortAudio is missing
         raise AudioDeviceError(
-            "The audio library (PortAudio / sounddevice) could not be loaded: "
-            f"{exc}. Reinstall the requirements (pip install -r requirements.txt)."
+            tr(
+                "The audio library (PortAudio / sounddevice) could not be loaded: {error}. "
+                "Reinstall the requirements (pip install -r requirements.txt).",
+                error=exc,
+            )
         ) from exc
 
 
@@ -68,7 +73,7 @@ def list_devices(sd_module=None) -> list[DeviceInfo]:
         except Exception:
             default_in, default_out = (None, None)
     except Exception as exc:
-        raise AudioDeviceError(f"Could not list audio devices: {exc}") from exc
+        raise AudioDeviceError(tr("Could not list audio devices: {error}", error=exc)) from exc
     devices: list[DeviceInfo] = []
     for idx, dev in enumerate(raw_devices):
         try:
@@ -150,20 +155,23 @@ def resolve_input_device(devices: list[DeviceInfo], query: str = "", sd_module=N
     ins = input_devices(devices)
     if not ins:
         raise AudioDeviceError(
-            "No microphone was found. Connect a microphone and press 'Refresh devices'."
+            tr("No microphone was found. Connect a microphone and press 'Refresh devices'.")
         )
     query = (query or "").strip()
     if not query:
         dev = default_input(devices, sd_module)
         if dev is None:
-            raise AudioDeviceError("No default microphone is available.")
+            raise AudioDeviceError(tr("No default microphone is available."))
         return dev.index
     matches = [d for d in ins if _name_matches(d.name, query)]
     if not matches:
         matches = [d for d in ins if query.lower() in f"{d.name} {d.hostapi}".lower()]
     if not matches:
         raise AudioDeviceError(
-            f"Microphone '{query}' was not found. Pick a connected microphone in Settings > Audio."
+            tr(
+                "Microphone '{query}' was not found. Pick a connected microphone in Settings > Audio.",
+                query=query,
+            )
         )
     return _best_match(matches).index
 
@@ -174,12 +182,12 @@ def resolve_output_device(devices: list[DeviceInfo], query: str = "", sd_module=
     query = (query or "").strip()
     if not outs:
         if query and "cable" in query.lower():
-            raise VBCableNotFoundError(VB_CABLE_HELP)
-        raise AudioDeviceError("No audio output device was found.")
+            raise VBCableNotFoundError(tr(VB_CABLE_HELP))
+        raise AudioDeviceError(tr("No audio output device was found."))
     if not query:
         dev = default_output(devices, sd_module)
         if dev is None:
-            raise AudioDeviceError("No default audio output is available.")
+            raise AudioDeviceError(tr("No default audio output is available."))
         return dev.index
     # Substring match on the name, then host API + name.  Among the matches the
     # most compatible host API wins (WASAPI before WDM-KS/MME); an exact name
@@ -190,9 +198,12 @@ def resolve_output_device(devices: list[DeviceInfo], query: str = "", sd_module=
         matches = [d for d in outs if query.lower() in f"{d.name} {d.hostapi}".lower()]
     if not matches:
         if find_vb_cable(devices) is None and "cable" in query.lower():
-            raise VBCableNotFoundError(VB_CABLE_HELP)
+            raise VBCableNotFoundError(tr(VB_CABLE_HELP))
         raise AudioDeviceError(
-            f"Output device '{query}' was not found. Pick a connected output in Settings > Audio."
+            tr(
+                "Output device '{query}' was not found. Pick a connected output in Settings > Audio.",
+                query=query,
+            )
         )
     q = query.lower()
     best = sorted(

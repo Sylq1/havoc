@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..i18n import tr
 from ..normalization import AudioFormatError, decode_file, gated_rms_db, peak_db, resample_to, to_stereo, TARGET_SR
 from .mixer import SoundClip
 
@@ -25,7 +26,7 @@ class ClipCache:
     def load(self, sound_id: str, title: str, path: Path) -> SoundClip:
         path = Path(path)
         if not path.is_file():
-            raise AudioFormatError(f"Sound file is missing: {path}")
+            raise AudioFormatError(tr("Sound file is missing: {path}", path=path))
         stat = path.stat()
         key = (str(path.resolve()), float(stat.st_mtime), int(stat.st_size))
         with self._lock:

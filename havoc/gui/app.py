@@ -12,6 +12,7 @@ from pathlib import Path
 from .. import APP_TITLE, __version__
 from ..config import Settings
 from ..context import HavocContext
+from ..i18n import resolve_language, set_language, tr
 from ..paths import (
     BootstrapReport,
     DataDirChoice,
@@ -53,11 +54,14 @@ def bootstrap_runtime(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="havoc", description="Havoc — live meme soundboard for your microphone.")
+    set_language(resolve_language("auto"))
+    parser = argparse.ArgumentParser(
+        prog="havoc", description=tr("Havoc — live meme soundboard for your microphone.")
+    )
     parser.add_argument("--version", action="version", version=f"Havoc {__version__}")
-    parser.add_argument("--data-dir", default=None, help="Use this folder for settings, packs, sounds and logs")
-    parser.add_argument("--no-audio", action="store_true", help="Start without opening audio devices (UI/testing)")
-    parser.add_argument("--minimized", action="store_true", help="Start minimised to the system tray")
+    parser.add_argument("--data-dir", default=None, help=tr("Use this folder for settings, packs, sounds and logs"))
+    parser.add_argument("--no-audio", action="store_true", help=tr("Start without opening audio devices (UI/testing)"))
+    parser.add_argument("--minimized", action="store_true", help=tr("Start minimised to the system tray"))
     return parser
 
 
@@ -80,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
     from .icon import make_app_icon
+    from .i18n_qt import apply_language_ui
     from .main_window import MainWindow
     from .theme import apply_theme
     from .tray import HavocTray
@@ -94,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         choice, report, notice = bootstrap_runtime(args.data_dir)
     except DataDirError as exc:
-        QMessageBox.critical(None, "Havoc — data folder error", str(exc))
+        QMessageBox.critical(None, tr("Havoc — data folder error"), str(exc))
         return 1
 
     setup_logging(choice.path)
@@ -107,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     ctx = HavocContext(choice.path, fallback_notice=notice)
     start_hidden = bool(args.minimized or ctx.settings.start_minimized)
     window = MainWindow(ctx, start_hidden=False)
+    apply_language_ui(app, window)
     tray = None
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray = HavocTray(window, ctx)

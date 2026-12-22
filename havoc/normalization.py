@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from math import gcd
 from pathlib import Path
 
+from .i18n import tr
+
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
@@ -74,7 +76,7 @@ def to_stereo(samples: np.ndarray) -> np.ndarray:
         if x.shape[1] == 2:
             return x
         return np.mean(x[:, :2], axis=1, keepdims=True).repeat(2, axis=1) if x.shape[1] > 2 else x
-    raise AudioFormatError("Unsupported audio array shape.")
+    raise AudioFormatError(tr("Unsupported audio array shape."))
 
 
 def resample_to(samples: np.ndarray, sr_in: int, sr_out: int = TARGET_SR) -> np.ndarray:
@@ -83,7 +85,7 @@ def resample_to(samples: np.ndarray, sr_in: int, sr_out: int = TARGET_SR) -> np.
     if sr_in == sr_out or x.shape[0] == 0:
         return x
     if sr_in <= 0 or sr_out <= 0:
-        raise AudioFormatError("Invalid sample rate.")
+        raise AudioFormatError(tr("Invalid sample rate."))
     g = gcd(int(sr_in), int(sr_out))
     up, down = int(sr_out // g), int(sr_in // g)
     y = resample_poly(x, up, down, axis=0)
@@ -198,7 +200,7 @@ def normalize_loudness(
 def normalize_array(samples: np.ndarray, sr_in: int) -> NormalizedAudio:
     """Full pipeline: stereo, resample to 48 kHz, trim, fade, loudness-match."""
     if samples is None or np.asarray(samples).size == 0:
-        raise AudioFormatError("The audio file is empty.")
+        raise AudioFormatError(tr("The audio file is empty."))
     x = to_stereo(samples)
     x = resample_to(x, sr_in, TARGET_SR)
     # Remove DC offset before anything else.
@@ -211,7 +213,7 @@ def normalize_array(samples: np.ndarray, sr_in: int) -> NormalizedAudio:
     x = fade_edges(x, TARGET_SR)
     x = np.clip(x, -1.0, 1.0).astype(np.float32)
     if x.shape[0] < int(0.03 * TARGET_SR):
-        raise AudioFormatError("The audio file is too short to use as a sound.")
+        raise AudioFormatError(tr("The audio file is too short to use as a sound."))
     return NormalizedAudio(
         samples=x,
         sample_rate=TARGET_SR,
@@ -226,13 +228,17 @@ def decode_file(path: Path) -> tuple[np.ndarray, int]:
     """Decode a pack WAV file to a float32 array (n, channels)."""
     path = Path(path)
     if not path.is_file():
-        raise AudioFormatError(f"Audio file not found: {path}")
+        raise AudioFormatError(tr("Audio file not found: {path}", path=path))
     try:
         data, sr = sf.read(str(path), dtype="float32", always_2d=True)
     except Exception as exc:  # soundfile raises various errors
-        raise AudioFormatError(f"Could not decode audio file {path.name}: {exc}") from exc
+        raise AudioFormatError(
+            tr("Could not decode audio file {name}: {error}", name=path.name, error=exc)
+        ) from exc
     if data.size == 0:
-        raise AudioFormatError(f"Audio file {path.name} contains no samples.")
+        raise AudioFormatError(
+            tr("Audio file {name} contains no samples.", name=path.name)
+        )
     return data, int(sr)
 
 

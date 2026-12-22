@@ -14,6 +14,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable
 
+from .i18n import tr
+
 MODEL_DIR_NAME = "vosk-model-small-en-us-0.15"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
 
@@ -49,13 +51,13 @@ def download_model(
     model_path = models_dir / MODEL_DIR_NAME
     if is_model_present(model_path):
         if progress_cb:
-            progress_cb(1.0, "Model already installed.")
+            progress_cb(1.0, tr("Model already installed."))
         return model_path
     models_dir.mkdir(parents=True, exist_ok=True)
     tmp_zip = models_dir / f".{MODEL_DIR_NAME}.download.zip"
     try:
         if progress_cb:
-            progress_cb(0.0, "Connecting to alphacephei.com...")
+            progress_cb(0.0, tr("Connecting to alphacephei.com..."))
         req = urllib.request.Request(url, headers={"User-Agent": "Havoc/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as resp, open(tmp_zip, "wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
@@ -67,9 +69,17 @@ def download_model(
                 out.write(chunk)
                 done += len(chunk)
                 if progress_cb and total > 0:
-                    progress_cb(min(1.0, done / total), f"Downloading speech model... {done // 1048576} / {total // 1048576} MB")
+                    progress_cb(
+                        min(1.0, done / total),
+                        tr(
+                            "Downloading {label} speech model... {done} / {total} MB",
+                            label=tr("English"),
+                            done=done // 1048576,
+                            total=total // 1048576,
+                        ),
+                    )
         if progress_cb:
-            progress_cb(1.0, "Extracting speech model...")
+            progress_cb(1.0, tr("Extracting speech model..."))
         with zipfile.ZipFile(tmp_zip) as zf:
             names = zf.namelist()
             if not any(n.rstrip("/") == MODEL_DIR_NAME for n in names):
@@ -80,7 +90,7 @@ def download_model(
                 zf.extractall(tmp_extract)
                 candidates = [p for p in tmp_extract.iterdir() if p.is_dir() and is_model_present(p)]
                 if not candidates:
-                    raise ModelDownloadError("The downloaded archive does not contain a Vosk model.")
+                    raise ModelDownloadError(tr("The downloaded archive does not contain a Vosk model."))
                 source = candidates[0]
                 if model_path.exists():
                     shutil.rmtree(model_path, ignore_errors=True)
@@ -92,9 +102,13 @@ def download_model(
         raise
     except (urllib.error.URLError, TimeoutError, OSError, zipfile.BadZipFile) as exc:
         raise ModelDownloadError(
-            f"Could not download the Vosk speech model: {exc}. Check your internet connection "
-            "or download it manually from https://alphacephei.com/vosk/models and unpack it "
-            f"to {model_path}."
+            tr(
+                "Could not download the Vosk speech model: {error}. Check your internet connection "
+                "or download it manually from https://alphacephei.com/vosk/models and unpack it "
+                "to {path}.",
+                error=exc,
+                path=model_path,
+            )
         ) from exc
     finally:
         try:
@@ -108,11 +122,14 @@ def _default_recognizer_factory(model_path: str):
     try:
         import vosk  # type: ignore
     except Exception as exc:
-        raise VoskModelError(f"The Vosk speech library is not available: {exc}") from exc
+        raise VoskModelError(tr("The Vosk speech library is not available: {error}", error=exc)) from exc
     if not is_model_present(model_path):
         raise VoskModelError(
-            f"The Vosk English model is missing at {model_path}. "
-            "Use 'Download model' in Settings > Speech or run scripts/download_model.py."
+            tr(
+                "The Vosk English model is missing at {path}. "
+                "Use 'Download model' in Settings > Speech or run scripts/download_model.py.",
+                path=model_path,
+            )
         )
     try:
         vosk.SetLogLevel(-1)
@@ -121,7 +138,7 @@ def _default_recognizer_factory(model_path: str):
     try:
         model = vosk.Model(model_path)
     except Exception as exc:
-        raise VoskModelError(f"The Vosk model at {model_path} could not be loaded: {exc}") from exc
+        raise VoskModelError(tr("The Vosk model at {path} could not be loaded: {error}", path=model_path, error=exc)) from exc
     return vosk.KaldiRecognizer(model, 16000)
 
 
@@ -242,7 +259,7 @@ class VoskWorker:
         try:
             recognizer = self._factory(str(self.model_path))
         except Exception as exc:
-            message = str(exc) or "The Vosk model could not be loaded."
+            message = str(exc) or tr("The Vosk model could not be loaded.")
             self.error = message
             self._set_state("error")
             if self.on_error:
@@ -269,7 +286,7 @@ class VoskWorker:
                     accepted = bool(recognizer.AcceptWaveform(chunk))
                     raw = recognizer.Result() if accepted else recognizer.PartialResult()
                 except Exception as exc:
-                    message = f"Speech recognition error: {exc}"
+                    message = tr("Speech recognition error: {error}", error=exc)
                     self.error = message
                     self._set_state("error")
                     if self.on_error:

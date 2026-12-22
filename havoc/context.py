@@ -23,6 +23,7 @@ from .hotkeys import (
     HotkeyManager,
     Win32HotkeyBackend,
 )
+from .i18n import get_language, resolve_language, set_language, tr
 from .models import SoundPack
 from .packs import PackError, PackStore
 from .vosk_worker import VoskWorker
@@ -112,6 +113,7 @@ class HavocContext:
         (self.data_dir / "logs").mkdir(exist_ok=True)
         self.fallback_notice = fallback_notice
         self.settings: Settings = settings or load_settings(self.data_dir)
+        set_language(resolve_language(self.settings.ui_language))
         self.store = PackStore(self.data_dir / "packs")
         self.clip_cache = ClipCache()
         self.history = TriggerHistory()
@@ -206,13 +208,13 @@ class HavocContext:
                 self.clips = {}
                 self.missing_audio = {}
                 self.controller.set_pack(None, {})
-                self.emit("error", "No sound packs found. Reinstall Havoc to restore the default packs.")
+                self.emit("error", tr("No sound packs found. Reinstall Havoc to restore the default packs."))
                 return None
             chosen = pack_id if pack_id else store.resolve_active(self.settings.active_pack)
             try:
                 self.active_pack = store.load(chosen) if chosen else None
             except PackError as exc:
-                self.emit("error", f"Could not load pack: {exc}")
+                self.emit("error", tr("Could not load pack: {error}", error=exc))
                 self.active_pack = None
             pack = self.active_pack
             if pack is None:
@@ -230,7 +232,7 @@ class HavocContext:
             self.missing_audio = {}
             for sound in pack.sounds:
                 if sound.id not in clips:
-                    self.missing_audio[sound.id] = errors.get(sound.id, "Audio file missing.")
+                    self.missing_audio[sound.id] = errors.get(sound.id, tr("Audio file missing."))
             self.controller.set_pack(pack, clips)
             if self.settings.active_pack != pack.id:
                 self.settings.active_pack = pack.id
@@ -240,13 +242,13 @@ class HavocContext:
 
     def switch_pack(self, pack_id: str) -> bool:
         if not self.store.exists(pack_id):
-            self.emit("error", f"Sound pack '{pack_id}' does not exist.")
+            self.emit("error", tr("Sound pack '{id}' does not exist.", id=pack_id))
             return False
         pack = self.load_active_pack(pack_id)
         if pack is None:
             return False
         self.apply_hotkeys()
-        self.emit("info", f"Active pack: {pack.name}")
+        self.emit("info", tr("Active pack: {name}", name=pack.name))
         return True
 
     def sound_edited(self, sound_id: str, *, hotkeys_changed: bool = False) -> None:
@@ -257,7 +259,7 @@ class HavocContext:
         try:
             self.store.save(self.active_pack)
         except (PackError, OSError) as exc:
-            self.emit("error", f"Could not save the pack: {exc}")
+            self.emit("error", tr("Could not save the pack: {error}", error=exc))
             return
         # Refresh clip titles (the audio itself is cached by path/mtime).
         for s in self.active_pack.sounds:
@@ -401,7 +403,7 @@ class HavocContext:
         try:
             self.engine.attach(io)
         except Exception as exc:
-            message = str(exc) or "Audio could not be started."
+            message = str(exc) or tr("Audio could not be started.")
             self.audio_error = message
             self.emit("audio_error", message)
             return False
@@ -435,6 +437,7 @@ class HavocContext:
         """Apply and persist a settings object, restarting what is needed."""
         with self._state_lock:
             old = self.settings
+            old_language = get_language()
             new_settings.clamp()
             processing_changed = any(getattr(old, f) != getattr(new_settings, f) for f in PROCESSING_FIELDS)
             audio_restart = any(getattr(old, f) != getattr(new_settings, f) for f in AUDIO_RESTART_FIELDS)
@@ -444,6 +447,8 @@ class HavocContext:
             new_settings.taken_hotkeys = dict(self.hotkey_memory.entries)
             self.settings = new_settings
             self._save_settings()
+            resolved_language = set_language(resolve_language(new_settings.ui_language))
+            language_changed = resolved_language != old_language
 
             if processing_changed or audio_restart:
                 self.processor = self._build_processor(new_settings)
@@ -475,6 +480,8 @@ class HavocContext:
                 self.start_vosk()
             self.apply_hotkeys()
             self.emit("settings", None)
+            if language_changed:
+                self.emit("language", resolved_language)
 
     # ---------------------------------------------------------------- shutdown
     def shutdown(self) -> None:

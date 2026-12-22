@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..packs import PackError
 
 
@@ -29,12 +30,14 @@ class PacksPage(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(22, 18, 22, 14)
         root.setSpacing(12)
-        title = QLabel("SOUND PACKS")
+        title = QLabel(tr("SOUND PACKS"))
         title.setObjectName("PageTitle")
         root.addWidget(title)
         hint = QLabel(
-            "One pack is active at a time. The free edition includes four built-in packs. "
-            "Creating and sharing your own packs is planned for Havoc Pro."
+            tr(
+                "One pack is active at a time. The free edition includes four built-in packs. "
+                "Creating and sharing your own packs is planned for Havoc Pro."
+            )
         )
         hint.setObjectName("Hint")
         hint.setWordWrap(True)
@@ -50,7 +53,7 @@ class PacksPage(QWidget):
         self.list.setMinimumWidth(300)
         self.list.currentItemChanged.connect(self._on_selected)
         left.addWidget(self.list, 1)
-        self.set_active_btn = QPushButton("Set as active pack")
+        self.set_active_btn = QPushButton(tr("Set as active pack"))
         self.set_active_btn.setObjectName("PrimaryButton")
         self.set_active_btn.clicked.connect(self._set_active)
         left.addWidget(self.set_active_btn)
@@ -64,7 +67,7 @@ class PacksPage(QWidget):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(16, 14, 16, 14)
         cl.setSpacing(9)
-        self.card_title = QLabel("Pack details")
+        self.card_title = QLabel(tr("Pack details"))
         self.card_title.setObjectName("SectionTitle")
         cl.addWidget(self.card_title)
         self.name_label = QLabel("—")
@@ -87,7 +90,7 @@ class PacksPage(QWidget):
         cl.addStretch(1)
         right.addWidget(card)
         info = QLabel(
-            "Havoc Pro (coming soon) adds custom packs, your own sounds and pack import/export."
+            tr("Havoc Pro (coming soon) adds custom packs, your own sounds and pack import/export.")
         )
         info.setObjectName("Hint")
         info.setWordWrap(True)
@@ -106,8 +109,11 @@ class PacksPage(QWidget):
         active_id = self.ctx.active_pack.id if self.ctx.active_pack else ""
         for pack in self.ctx.store.list_packs():
             item = QListWidgetItem()
-            tag = "  ● ACTIVE" if pack.id == active_id else ""
-            item.setText(f"{pack.name}{tag}\n   {len(pack.sounds)} sounds · {pack.id}")
+            tag = "  " + tr("● ACTIVE") if pack.id == active_id else ""
+            item.setText(
+                f"{pack.name}{tag}\n   "
+                + tr("{sounds} sounds · {id}", sounds=len(pack.sounds), id=pack.id)
+            )
             item.setData(Qt.UserRole, pack.id)
             self.list.addItem(item)
         self.list.blockSignals(False)
@@ -126,13 +132,13 @@ class PacksPage(QWidget):
             self._clear_details()
 
     def _clear_details(self) -> None:
-        self.card_title.setText("Pack details")
+        self.card_title.setText(tr("Pack details"))
         self.name_label.setText("—")
         self.desc_label.setText("")
         self.stats_label.setText("")
         self.error_label.setText("")
         self.set_active_btn.setEnabled(False)
-        self.set_active_btn.setText("Set as active pack")
+        self.set_active_btn.setText(tr("Set as active pack"))
 
     def _on_selected(self, current: QListWidgetItem | None, previous=None) -> None:
         if current is None:
@@ -148,15 +154,20 @@ class PacksPage(QWidget):
         self._current_id = pack.id
         self.error_label.setText("")
         self.name_label.setText(pack.name)
-        self.desc_label.setText(pack.description or "No description")
+        self.desc_label.setText(pack.description or tr("No description"))
         is_active = self.ctx.active_pack is not None and self.ctx.active_pack.id == pack.id
         self.stats_label.setText(
-            f"ID: {pack.id}\n{len(pack.sounds)} sounds · {sum(1 for s in pack.sounds if s.enabled)} enabled\n"
-            f"Built-in pack · updated {pack.updated_at or '—'}"
+            tr(
+                "ID: {id}\n{sounds} sounds · {enabled} enabled\nBuilt-in pack · updated {updated}",
+                id=pack.id,
+                sounds=len(pack.sounds),
+                enabled=sum(1 for s in pack.sounds if s.enabled),
+                updated=pack.updated_at or "—",
+            )
         )
-        self.card_title.setText(f"Pack details — {pack.name}")
+        self.card_title.setText(tr("Pack details — {name}", name=pack.name))
         self.set_active_btn.setEnabled(not is_active)
-        self.set_active_btn.setText("✓ Active pack" if is_active else "Set as active pack")
+        self.set_active_btn.setText(tr("✓ Active pack") if is_active else tr("Set as active pack"))
 
     # ---------------------------------------------------------------- actions
     def _set_active(self) -> None:
@@ -164,5 +175,10 @@ class PacksPage(QWidget):
             return
         if self.ctx.switch_pack(self._current_id):
             self.refresh(self._current_id)
-            self.status_message.emit(f"Active pack: {self.ctx.active_pack.name if self.ctx.active_pack else ''}")
+            self.status_message.emit(
+                tr("Active pack: {name}", name=self.ctx.active_pack.name if self.ctx.active_pack else "")
+            )
             self.packs_changed.emit()
+
+    def retranslate(self) -> None:
+        self.refresh(self._current_id)

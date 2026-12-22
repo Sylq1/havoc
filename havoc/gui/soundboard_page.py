@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from .widgets import SoundboardGrid
 
 
@@ -32,9 +33,9 @@ class SoundboardPage(QWidget):
         header = QHBoxLayout()
         titles = QVBoxLayout()
         titles.setSpacing(1)
-        title = QLabel("SOUNDBOARD")
+        title = QLabel(tr("SOUNDBOARD"))
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Click a sound or press its hotkey. Switch packs with the selector.")
+        subtitle = QLabel(tr("Click a sound or press its hotkey. Switch packs with the selector."))
         subtitle.setObjectName("Hint")
         titles.addWidget(title)
         titles.addWidget(subtitle)
@@ -42,7 +43,7 @@ class SoundboardPage(QWidget):
 
         self.pack_combo = QComboBox()
         self.pack_combo.setMinimumWidth(230)
-        self.pack_combo.setToolTip("Active sound pack (one pack is active at a time)")
+        self.pack_combo.setToolTip(tr("Active sound pack (one pack is active at a time)"))
         self.pack_combo.currentIndexChanged.connect(self._on_pack_selected)
         header.addWidget(self.pack_combo)
         root.addLayout(header)
@@ -85,7 +86,7 @@ class SoundboardPage(QWidget):
         self.grid.play_requested.connect(self._on_play)
         self.grid.edit_requested.connect(self.edit_requested)
         bl.addWidget(self.grid)
-        self.empty_label = QLabel("This pack has no sounds.")
+        self.empty_label = QLabel(tr("This pack has no sounds."))
         self.empty_label.setObjectName("Hint")
         self.empty_label.setAlignment(Qt.AlignCenter)
         self.empty_label.setMinimumHeight(140)
@@ -118,16 +119,19 @@ class SoundboardPage(QWidget):
         pack = self.ctx.active_pack
         self.refresh_packs()
         if pack is None:
-            self.pack_name.setText("No pack loaded")
+            self.pack_name.setText(tr("No pack loaded"))
             self.pack_desc.setText("")
             self.grid.set_sounds([])
             self.empty_label.setVisible(True)
             return
         self.pack_name.setText(pack.name)
-        self.pack_desc.setText(pack.description or "No description")
+        self.pack_desc.setText(pack.description or tr("No description"))
         self.pack_color_bar.setStyleSheet(f"background: {pack.color}; border-radius: 3px;")
         enabled = sum(1 for s in pack.sounds if s.enabled)
-        self.pack_badges.setText(f"● ACTIVE   ·   {len(pack.sounds)} sounds ({enabled} on)")
+        self.pack_badges.setText(
+            f"{tr('● ACTIVE')}   ·   "
+            + tr("{total} sounds ({enabled} on)", total=len(pack.sounds), enabled=enabled)
+        )
         taken = set(self.ctx.hotkey_memory.taken())
         self.grid.set_sounds(pack.sounds, missing_ids=set(self.ctx.missing_audio), taken_hotkeys=taken)
         self.empty_label.setVisible(len(pack.sounds) == 0)
@@ -135,6 +139,10 @@ class SoundboardPage(QWidget):
 
     def set_playing_ids(self, ids: set[str]) -> None:
         self.grid.set_playing_ids(ids)
+
+    def retranslate(self) -> None:
+        self.refresh_packs()
+        self.refresh_board()
 
     # --------------------------------------------------------------- actions
     def _on_pack_selected(self, index: int) -> None:

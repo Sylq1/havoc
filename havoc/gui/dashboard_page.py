@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..history import SOURCE_ICONS
+from ..i18n import tr
 from . import theme
 from .widgets import MeterBar, fmt_db
 
@@ -34,7 +35,7 @@ class DashboardPage(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(22, 18, 22, 14)
         root.setSpacing(12)
-        title = QLabel("LIVE DASHBOARD")
+        title = QLabel(tr("LIVE DASHBOARD"))
         title.setObjectName("PageTitle")
         root.addWidget(title)
 
@@ -46,14 +47,14 @@ class DashboardPage(QWidget):
         mc.setSpacing(8)
         row = QHBoxLayout()
         row.setSpacing(18)
-        self.mic_meter = MeterBar("Mic input")
-        self.voice_meter = MeterBar("Voice level (volume matching)")
-        self.out_meter = MeterBar("Output to CABLE Input")
+        self.mic_meter = MeterBar(tr("Mic input"))
+        self.voice_meter = MeterBar(tr("Voice level (volume matching)"))
+        self.out_meter = MeterBar(tr("Output to CABLE Input"))
         row.addWidget(self.mic_meter, 1)
         row.addWidget(self.voice_meter, 1)
         row.addWidget(self.out_meter, 1)
         mc.addLayout(row)
-        self.status_line = QLabel("Audio: stopped")
+        self.status_line = QLabel(tr("Audio: stopped"))
         self.status_line.setObjectName("Hint")
         mc.addWidget(self.status_line)
         root.addWidget(meters_card)
@@ -67,17 +68,17 @@ class DashboardPage(QWidget):
         tl = QVBoxLayout(tr_card)
         tl.setContentsMargins(14, 12, 14, 12)
         tl.setSpacing(7)
-        tr_title = QLabel("SPEECH RECOGNITION  ·  VOSK OFFLINE")
+        tr_title = QLabel(tr("SPEECH RECOGNITION  ·  VOSK OFFLINE"))
         tr_title.setObjectName("SectionTitle")
         tl.addWidget(tr_title)
-        self.vosk_label = QLabel("Speech: off")
+        self.vosk_label = QLabel(tr("Speech: off"))
         self.vosk_label.setObjectName("Hint")
         tl.addWidget(self.vosk_label)
         self.transcript = QPlainTextEdit()
         self.transcript.setObjectName("Transcript")
         self.transcript.setReadOnly(True)
         self.transcript.setMaximumBlockCount(400)
-        self.transcript.setPlaceholderText("Spoken trigger words appear here as Vosk hears them…")
+        self.transcript.setPlaceholderText(tr("Spoken trigger words appear here as Vosk hears them…"))
         tl.addWidget(self.transcript, 1)
         body.addWidget(tr_card, 2)
 
@@ -87,26 +88,28 @@ class DashboardPage(QWidget):
         hl.setContentsMargins(14, 12, 14, 12)
         hl.setSpacing(7)
         head = QHBoxLayout()
-        htitle = QLabel("RECENT TRIGGERS")
+        htitle = QLabel(tr("RECENT TRIGGERS"))
         htitle.setObjectName("SectionTitle")
         head.addWidget(htitle, 1)
-        self.replay_btn = QPushButton("▶ Replay")
+        self.replay_btn = QPushButton(tr("▶ Replay"))
         self.replay_btn.setObjectName("GhostButton")
-        self.replay_btn.setToolTip("Play the selected sound again (ignores cooldowns)")
+        self.replay_btn.setToolTip(tr("Play the selected sound again (ignores cooldowns)"))
         self.replay_btn.clicked.connect(self._replay_selected)
         head.addWidget(self.replay_btn)
-        self.undo_btn = QPushButton("↶ Undo")
+        self.undo_btn = QPushButton(tr("↶ Undo"))
         self.undo_btn.setObjectName("GhostButton")
-        self.undo_btn.setToolTip("Stop the selected trigger's sound and mark it as undone")
+        self.undo_btn.setToolTip(tr("Stop the selected trigger's sound and mark it as undone"))
         self.undo_btn.clicked.connect(self._undo_selected)
         head.addWidget(self.undo_btn)
-        self.clear_btn = QPushButton("Clear")
+        self.clear_btn = QPushButton(tr("Clear"))
         self.clear_btn.setObjectName("GhostButton")
         self.clear_btn.clicked.connect(self._clear_history)
         head.addWidget(self.clear_btn)
         hl.addLayout(head)
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Time", "Sound", "Source", "Matched", "Gain"])
+        self.table.setHorizontalHeaderLabels(
+            [tr("Time"), tr("Sound"), tr("Source"), tr("Matched"), tr("Gain")]
+        )
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -122,7 +125,7 @@ class DashboardPage(QWidget):
         self.table.itemSelectionChanged.connect(self._on_selection)
         self.table.cellDoubleClicked.connect(lambda *_: self._replay_selected())
         hl.addWidget(self.table, 1)
-        self.empty_hist = QLabel("No triggers yet. Press a hotkey, click a sound or say a trigger word.")
+        self.empty_hist = QLabel(tr("No triggers yet. Press a hotkey, click a sound or say a trigger word."))
         self.empty_hist.setObjectName("Hint")
         self.empty_hist.setWordWrap(True)
         hl.addWidget(self.empty_hist)
@@ -136,21 +139,30 @@ class DashboardPage(QWidget):
         self.mic_meter.set_levels(metrics.input_rms_db, metrics.input_peak_db)
         self.voice_meter.set_levels(metrics.voice_rms_db, metrics.voice_peak_db)
         self.out_meter.set_levels(metrics.output_rms_db, metrics.output_peak_db)
-        audio_txt = "● LIVE" if metrics.running else "○ stopped"
-        panic_txt = "   ·   ⛔ PANIC MUTE ON" if metrics.panic else ""
+        audio_txt = tr("● LIVE") if metrics.running else tr("○ stopped")
+        panic_txt = "   ·   " + tr("⛔ PANIC MUTE ON") if metrics.panic else ""
+        monitor_txt = tr("on") if metrics.monitor_active else tr("off")
         self.status_line.setText(
-            f"Audio: {audio_txt}{panic_txt}   ·   Latency ≈ {metrics.latency_ms:.0f} ms   ·   "
-            f"Active sounds: {metrics.active_sounds}   ·   Buffer warnings: {metrics.xruns}   ·   "
-            f"Out: {metrics.primary_name or '—'}   ·   Monitor: {'on' if metrics.monitor_active else 'off'}"
+            tr(
+                "Audio: {audio}{panic}   ·   Latency ≈ {latency:.0f} ms   ·   Active sounds: {active}   ·   "
+                "Buffer warnings: {xruns}   ·   Out: {out}   ·   Monitor: {monitor}",
+                audio=audio_txt,
+                panic=panic_txt,
+                latency=metrics.latency_ms,
+                active=metrics.active_sounds,
+                xruns=metrics.xruns,
+                out=metrics.primary_name or "—",
+                monitor=monitor_txt,
+            )
         )
         # Vosk state label
         state = self.ctx.vosk_state
         state_txt = {
-            "listening": "● Listening for English trigger words",
-            "loading": "… Loading speech model",
-            "error": f"⚠ {self.ctx.vosk_error or 'Speech model error'}",
-            "off": "○ Speech recognition is off",
-            "stopped": "○ Speech recognition stopped",
+            "listening": tr("● Listening for English trigger words"),
+            "loading": tr("… Loading speech model"),
+            "error": tr("⚠ {message}", message=self.ctx.vosk_error or tr("Speech model error")),
+            "off": tr("○ Speech recognition is off"),
+            "stopped": tr("○ Speech recognition stopped"),
         }.get(state, state)
         self.vosk_label.setText(state_txt)
         self._update_transcript()
@@ -200,7 +212,7 @@ class DashboardPage(QWidget):
                         font = QFont(item.font())
                         font.setStrikeOut(True)
                         item.setFont(font)
-                    item.setToolTip("Undone — this trigger was cancelled.")
+                    item.setToolTip(tr("Undone — this trigger was cancelled."))
                 self.table.setItem(row, col, item)
             if entry.entry_id == self._selected_entry:
                 self.table.selectRow(row)
@@ -210,6 +222,21 @@ class DashboardPage(QWidget):
         if self._selected_entry is None and entries:
             self.table.selectRow(0)
         self._on_selection()
+
+    def retranslate(self) -> None:
+        self.mic_meter.title = tr("Mic input")
+        self.voice_meter.title = tr("Voice level (volume matching)")
+        self.out_meter.title = tr("Output to CABLE Input")
+        self.table.setHorizontalHeaderLabels(
+            [tr("Time"), tr("Sound"), tr("Source"), tr("Matched"), tr("Gain")]
+        )
+        self.transcript.setPlaceholderText(tr("Spoken trigger words appear here as Vosk hears them…"))
+        self.empty_hist.setText(tr("No triggers yet. Press a hotkey, click a sound or say a trigger word."))
+        self._hist_sig = None
+        self.update_live(self.ctx.engine.metrics())
+        self.mic_meter.update()
+        self.voice_meter.update()
+        self.out_meter.update()
 
     # --------------------------------------------------------------- actions
     def _selected_id(self) -> int | None:

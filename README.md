@@ -25,8 +25,9 @@ sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
 at a matched volume. You can hear everything on your headphones with the monitor output.
 
-This is **Havoc Free 1.1.0**: 32 original sounds in 4 built-in packs, one active pack at a
-time, with editable hotkeys, volume trim, cooldown and on/off per sound. It runs **fully
+This is **Havoc Free 1.1.1**: 32 original sounds in 4 built-in packs, one active pack at a
+time, with editable hotkeys, volume trim, cooldown and on/off per sound, in **39 UI
+languages**. It runs **fully
 locally** and free of charge: Python + PySide6, `sounddevice` + NumPy + SciPy for audio,
 and Vosk (small English model) for offline speech recognition. No accounts, no cloud, no
 telemetry.
@@ -88,12 +89,41 @@ telemetry.
   marks the entry as undone).
 - **System tray**: minimising/closing can send Havoc to the tray; the tray menu has Show,
   Panic mute and Quit.
-- **English UI, works worldwide**: no region locks, no account, no internet needed at
-  runtime.
+- **39 UI languages, works worldwide**: the whole interface follows Windows or your
+  choice in Settings, with right-to-left layout for Arabic and Hebrew, Windows font
+  fallback for every script, and English fallback for missing translations. No region
+  locks, no account, no internet needed at runtime.
+
+## Languages
+
+Havoc Free is translated into **39 UI languages**: English, Nederlands, Français, Deutsch,
+Español, Italiano, Português, Português (Brasil), Polski, Čeština, Slovenčina, Magyar,
+Română, Български, Ελληνικά, Hrvatski, Српски, Slovenščina, Svenska, Dansk, Norsk, Suomi,
+Eesti, Latviešu, Lietuvių, Українська, Русский, Türkçe, العربية, עברית, हिन्दी, Bahasa
+Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简体中文 and 繁體中文.
+
+- **Follows Windows, or pick manually.** The default is *Automatic (system language)*. In
+  **Settings → General → Interface language** you can choose any of the 39 languages; the
+  choice is saved in `settings.json` and applies immediately without restarting.
+- **English fallback.** Missing or empty translations always fall back to the English
+  source text, never to blank labels or key names.
+- **Right-to-left.** Arabic and Hebrew switch the layout direction to right-to-left.
+- **Windows font fallback.** No fonts are bundled: Windows fonts (Segoe UI, Nirmala UI,
+  Leelawadee UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei UI, Microsoft JhengHei UI,
+  Tahoma/Arial) cover Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, Japanese,
+  Korean and Chinese text.
+- **What is translated.** Menus, buttons, tooltips, Settings, dialogs, error messages,
+  the tray menu, hotkey and trigger screens, the sound and pack editors, the live
+  dashboard and the Vosk model language name. The offline Vosk speech model itself stays
+  US-English, so spoken trigger words are English in every UI language.
+- **Installer in 39 languages.** The Setup wizard picks the Windows language
+  automatically and can be changed on the language page. Shortcut, uninstall and
+  VB-Cable task labels are translated in all 39 languages; Hindi uses the English wizard
+  messages with Hindi option labels.
 
 ### Free edition vs. upcoming Havoc Pro
 
-| Free 1.1.0 | Havoc Pro (coming soon, separate paid edition) |
+| Free 1.1.1 | Havoc Pro (coming soon, separate paid edition) |
 | --- | --- |
 | 32 built-in sounds in 4 packs | Add your own MP3 / WAV / OGG / FLAC sounds |
 | One active pack at a time | Multiple active packs at once |
@@ -175,7 +205,7 @@ To build the installer locally, install [Inno Setup](https://jrsoftware.org/isdl
 newer and run this from the repository root after `build_exe.bat`:
 
 ```bat
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.0 installer\havoc.iss
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.1 installer\havoc.iss
 ```
 
 **Run from source without building an EXE:**
@@ -218,6 +248,7 @@ py -3 -m venv .venv
    - **Speech recognition**: on, with the Vosk model; press *Download model* here if the
      model is not installed yet.
    - **Panic hotkey**: default `Ctrl+Alt+M`.
+   - **Interface language**: *Automatic* follows Windows, or choose one of the 39 languages.
 4. In your game, chat app or Discord, choose **`CABLE Output`** as the microphone.
 5. Press **Save settings**.
 6. Go to the **Soundboard**, click a card or press its hotkey, and say a trigger word such
@@ -319,11 +350,12 @@ Havoc Free is free software under the [MIT License](LICENSE). In short:
 
 ## Worldwide use
 
-Havoc is not limited to any country or region. The interface is in English, needs no
-account or phone number, and has no geographic checks. Voice triggers currently use
-Vosk's small **US-English** model, so spoken trigger words are English; hotkeys, clicks,
-the scream trigger and the editor work in any language. Any 64-bit Windows 10/11 PC with
-a microphone and VB-Cable can run it.
+Havoc is not limited to any country or region. The interface is translated into **39
+languages** and the installer offers the same 39 languages with automatic Windows
+language selection. Havoc needs no account or phone number and has no geographic checks.
+Voice triggers currently use Vosk's small **US-English** model, so spoken trigger words
+are English; hotkeys, clicks, the scream trigger and the editor work in any language.
+Any 64-bit Windows 10/11 PC with a microphone and VB-Cable can run it.
 
 ## FAQ
 
@@ -344,7 +376,7 @@ The EXE is not code-signed (certificates cost money). Choose *More info → Run 
 can also build `Havoc.exe` yourself from this source with `build_exe.bat`.
 
 **Can I use my own memes in the free edition?**
-Not in version 1.1.0. The free edition ships the 32 original sounds in 4 built-in packs and
+Not in version 1.1.1. The free edition ships the 32 original sounds in 4 built-in packs and
 does not import your own audio files. Adding your own sounds and custom packs is planned
 for the upcoming paid Havoc Pro edition. Do not replace the built-in pack files by hand;
 only the built-in library is supported in the free edition.
@@ -377,13 +409,16 @@ source: run `build_exe.bat`.
 ## Tech stack and project layout
 
 Python 3.10+, PySide6 (Qt 6), sounddevice/PortAudio, NumPy, SciPy, soundfile, Vosk
-(offline speech), PyInstaller (Windows build). The UI is fully English.
+(offline speech), PyInstaller (Windows build). The UI is translated into 39 languages.
 
 ```
 havoc/
   __init__.py          version and app name
   paths.py             data folder choice (Program Files -> %APPDATA%), bundled data
-  config.py            Settings dataclass, load/save settings.json
+  config.py            Settings dataclass, load/save settings.json (incl. ui_language)
+  i18n.py              language detection, fallback, RTL and Windows font fallback
+  i18n_qt.py           Qt retranslation helpers and live language switching
+  i18n_data.py         39-language UI catalogues
   models.py            Sound, SoundPack
   packs.py             PackStore: load/save built-in packs, active pack selection
   triggers.py          text normalisation, trigger matcher, suggestions, scream detector
@@ -421,7 +456,8 @@ scripts/
 tests/                 pytest suite (core + offscreen Qt GUI tests)
 assets/                banner, social preview, demo GIF, screenshots, app icons
 licenses/              full texts of third-party licenses (GPL-3.0, LGPL-3.0, Apache-2.0, BSD-3-Clause, MIT)
-installer/havoc.iss    Inno Setup script for Havoc-Setup-<version>.exe
+installer/havoc.iss    Inno Setup script for Havoc-Setup-<version>.exe (39 languages)
+installer/Languages/   37 .isl files + Hindi.isl + NOTICE.txt for the installer languages
 .github/workflows/build-release.yml   GitHub Actions: tests, Havoc.exe, installer, release
 run_havoc.py           entry point: python run_havoc.py
 havoc.spec             PyInstaller spec (one-file, windowed)
@@ -438,9 +474,10 @@ start_havoc.bat        run from source on Windows with pythonw
 The suite covers trigger matching, scream detection, volume matching, mixer rules, DSP,
 audio decoding and normalisation helpers, device selection, the engine with a virtual I/O
 backend, hotkeys (including the Win32 backend with a fake API), built-in pack storage, the
-generated default library, and every GUI page offscreen. Last run in the Linux development
-sandbox: **480 passed, 3 skipped** (the skipped tests need the downloaded Vosk model or a
-real PortAudio device). The real Vosk recognition test runs when the model is downloaded
+generated default library, every GUI page offscreen, and the 39-language catalogues,
+fallback, locale detection, RTL/fonts and installer language files. Last run in the Linux
+development sandbox: **531 passed, 3 skipped** (the skipped tests need the downloaded Vosk
+model or a real PortAudio device). The real Vosk recognition test runs when the model is downloaded
 and fetches the Vosk example WAV from the Vosk GitHub repository once; it is skipped when
 offline. The real PortAudio null-device test needs PortAudio and is skipped when it is
 unavailable.

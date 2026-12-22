@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..hotkeys import HotkeyError, canonical_hotkey, parse_hotkey
+from ..i18n import tr
 from . import theme
 
 
@@ -73,14 +74,19 @@ class MeterBar(QWidget):
         f.setPointSizeF(8.6)
         f.setBold(True)
         p.setFont(f)
+        rtl = self.layoutDirection() == Qt.RightToLeft
         p.setPen(QColor(theme.MUTED))
-        p.drawText(QRectF(0, 0, w - 70, 16), Qt.AlignLeft | Qt.AlignVCenter, self.title.upper())
+        title_rect = QRectF(70 if rtl else 0, 0, w - 70, 16)
+        title_align = (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter
+        p.drawText(title_rect, title_align, self.title.upper())
         f.setBold(False)
         p.setFont(f)
         col = QColor(theme.GREEN if self._value < -9 else (theme.AMBER if self._value < -3 else theme.RED))
         p.setPen(col)
         text = "-inf dB" if self._value <= -100 else f"{self._value:5.1f} dB"
-        p.drawText(QRectF(w - 80, 0, 80, 16), Qt.AlignRight | Qt.AlignVCenter, text)
+        value_rect = QRectF(0 if rtl else w - 80, 0, 80, 16)
+        value_align = (Qt.AlignLeft if rtl else Qt.AlignRight) | Qt.AlignVCenter
+        p.drawText(value_rect, value_align, text)
         # Bar
         top = 20.0
         bar_h = 18.0
@@ -183,10 +189,10 @@ class HotkeyEdit(QLineEdit):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setReadOnly(True)
-        self.setPlaceholderText("Click here and press keys (e.g. Ctrl+Alt+5)")
+        self.setPlaceholderText(tr("Click here and press keys (e.g. Ctrl+Alt+5)"))
         self.setAlignment(Qt.AlignCenter)
         self.setMinimumWidth(190)
-        self.setToolTip("Click and press a key combination. Backspace or Delete clears the hotkey.")
+        self.setToolTip(tr("Click and press a key combination. Backspace or Delete clears the hotkey."))
 
     def set_hotkey(self, text: str) -> None:
         try:
@@ -261,7 +267,7 @@ class SoundCard(QFrame):
         self.edit_button = QPushButton("✎")
         self.edit_button.setObjectName("MiniButton")
         self.edit_button.setFixedSize(26, 24)
-        self.edit_button.setToolTip("Edit hotkey, volume trim, cooldown and on/off")
+        self.edit_button.setToolTip(tr("Edit hotkey, volume trim, cooldown and on/off"))
         self.edit_button.clicked.connect(lambda: self.edit_requested.emit(self.sound_id))
         top.addWidget(self.edit_button)
         lay.addLayout(top)
@@ -294,7 +300,7 @@ class SoundCard(QFrame):
             self.hotkey_label.setText(sound.hotkey)
             self.hotkey_label.setProperty("missing", "false")
         else:
-            self.hotkey_label.setText("no hotkey")
+            self.hotkey_label.setText(tr("no hotkey"))
             self.hotkey_label.setProperty("missing", "true")
         self.hotkey_label.style().unpolish(self.hotkey_label)
         self.hotkey_label.style().polish(self.hotkey_label)
@@ -302,27 +308,34 @@ class SoundCard(QFrame):
         more = f"  +{len(sound.triggers) - 1}" if len(sound.triggers) > 1 else ""
         flags = []
         if sound.scream:
-            flags.append("scream")
+            flags.append(tr("scream"))
         if not sound.trigger_on_partial:
-            flags.append("final only")
+            flags.append(tr("final only"))
         if taken_hotkey:
-            flags.append("hotkey taken")
-        extra = ("  · " + ", ".join(flags)) if flags else ""
-        line = f"🎙 “{trig}”{more}{extra}" if trig else (extra.strip(" ·") or "no trigger words")
+            flags.append(tr("hotkey taken"))
+        extra = ("  ·  " + ", ".join(flags)) if flags else ""
+        line = f"🎙 “{trig}”{more}{extra}" if trig else (extra.strip(" ·") or tr("no trigger words"))
         if not has_audio:
-            line = "⚠ audio file missing — reinstall the pack"
+            line = tr("⚠ audio file missing — reinstall the pack")
         fm2 = QFontMetrics(self.trigger_label.font())
         self.trigger_label.setText(fm2.elidedText(line, Qt.ElideRight, max(140, self.width() - 26)))
         tip = [sound.title]
         if sound.triggers:
-            tip.append("Triggers: " + ", ".join(sound.triggers))
+            tip.append(tr("Triggers: {list}", list=", ".join(sound.triggers)))
         if sound.hotkey:
-            tip.append(f"Hotkey: {sound.hotkey}")
-        tip.append("Overlap: " + sound.overlap + f" · Cooldown: {sound.cooldown_s:.1f}s · Trim: {sound.volume_trim_db:+.1f} dB")
+            tip.append(tr("Hotkey: {hotkey}", hotkey=sound.hotkey))
+        tip.append(
+            tr(
+                "Overlap: {overlap} · Cooldown: {cooldown:.1f}s · Trim: {trim:+.1f} dB",
+                overlap=tr(sound.overlap),
+                cooldown=sound.cooldown_s,
+                trim=sound.volume_trim_db,
+            )
+        )
         if not has_audio:
-            tip.append("The audio file is missing on disk.")
+            tip.append(tr("The audio file is missing on disk."))
         if taken_hotkey:
-            tip.append("This hotkey is registered by another app or game; choose a different one in the editor.")
+            tip.append(tr("This hotkey is registered by another app or game; choose a different one in the editor."))
         self.setToolTip("\n".join(tip))
 
     def set_playing(self, playing: bool) -> None:
@@ -354,8 +367,8 @@ class SoundCard(QFrame):
 
     def _context_menu(self, pos: QPoint) -> None:
         menu = QMenu(self)
-        act_play = QAction("▶  Play", menu)
-        act_edit = QAction("✎  Edit sound", menu)
+        act_play = QAction("▶  " + tr("Play"), menu)
+        act_edit = QAction("✎  " + tr("Edit sound"), menu)
         act_play.triggered.connect(lambda: self.play_requested.emit(self.sound_id))
         act_edit.triggered.connect(lambda: self.edit_requested.emit(self.sound_id))
         menu.addAction(act_play)

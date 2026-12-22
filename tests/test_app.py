@@ -75,6 +75,6 @@ class TestCli:
         assert f"Havoc {__version__}" in out
 
     def test_package_version(self):
-        assert __version__ == "1.1.0"
+        assert __version__ == "1.1.1"
         assert "havoc" in sys.modules or True
 

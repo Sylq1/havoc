@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .hotkeys import HotkeyError, canonical_hotkey
+from .i18n import tr
 
 OVERLAP_POLICIES = ("ignore", "cut", "stack")
 
@@ -99,11 +100,11 @@ class Sound:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Sound":
         if not isinstance(data, dict):
-            raise ValueError("A sound entry must be a JSON object.")
+            raise ValueError(tr("A sound entry must be a JSON object."))
         known = {f.name for f in fields(cls)}
         payload = {k: v for k, v in data.items() if k in known}
         if "id" not in payload or "title" not in payload:
-            raise ValueError("Sound needs at least an id and a title.")
+            raise ValueError(tr("Sound needs at least an id and a title."))
         return cls(**payload)
 
 
@@ -165,9 +166,9 @@ class SoundPack:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SoundPack":
         if not isinstance(data, dict):
-            raise ValueError("pack.json must contain a JSON object.")
+            raise ValueError(tr("pack.json must contain a JSON object."))
         if not data.get("id") and not data.get("name"):
-            raise ValueError("pack.json needs an id or a name.")
+            raise ValueError(tr("pack.json needs an id or a name."))
         sounds: list[Sound] = []
         bad = 0
         for item in data.get("sounds", []) or []:
@@ -186,5 +187,5 @@ class SoundPack:
             updated_at=str(data.get("updated_at", "") or ""),
         )
         if bad:
-            pack.description = (pack.description + f" ({bad} invalid sound entries skipped)").strip()
+            pack.description = (pack.description + " " + tr("({count} invalid sound entries skipped)", count=bad)).strip()
         return pack

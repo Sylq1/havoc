@@ -13,6 +13,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
+from .i18n import tr
+
 MODIFIER_ORDER = ("Ctrl", "Alt", "Shift", "Win")
 
 _MODIFIER_ALIASES = {
@@ -100,32 +102,31 @@ class Hotkey:
 def parse_hotkey(text: str, *, allow_bare_function_keys: bool = True) -> Hotkey:
     """Parse a hotkey string.  Raises HotkeyError for invalid input."""
     if not isinstance(text, str):
-        raise HotkeyError("Hotkey must be text.")
+        raise HotkeyError(tr("Hotkey must be text."))
     raw = text.strip()
     if not raw:
-        raise HotkeyError("Hotkey is empty.")
+        raise HotkeyError(tr("Hotkey is empty."))
     parts = [p.strip() for p in raw.split("+")]
     # Allow trailing '+' key ("Ctrl++") by merging empty pieces from "++".
     if any(p == "" for p in parts):
-        raise HotkeyError(f"Invalid hotkey '{text}'.")
+        raise HotkeyError(tr("Invalid hotkey '{hotkey}'.", hotkey=text))
     *mod_parts, key_part = parts
     mods: set[str] = set()
     for part in mod_parts:
         canon = _MODIFIER_ALIASES.get(part.lower())
         if canon is None:
-            raise HotkeyError(f"Unknown modifier '{part}' in '{text}'.")
+            raise HotkeyError(tr("Unknown modifier '{modifier}' in '{hotkey}'.", modifier=part, hotkey=text))
         mods.add(canon)
     key = _canonical_key(key_part)
     if key is None:
-        raise HotkeyError(f"Unknown key '{key_part}' in '{text}'.")
+        raise HotkeyError(tr("Unknown key '{key}' in '{hotkey}'.", key=key_part, hotkey=text))
     if key in ("Ctrl", "Alt", "Shift", "Win"):
-        raise HotkeyError(f"'{key_part}' is a modifier, not a key.")
+        raise HotkeyError(tr("'{key}' is a modifier, not a key.", key=key_part))
     if not mods:
         is_fkey = key.startswith("F") and key[1:].isdigit()
         if not (allow_bare_function_keys and (is_fkey or key == "Pause")):
             raise HotkeyError(
-                "Use at least one modifier (Ctrl, Alt, Shift or Win), "
-                "or a function key such as F9."
+                tr("Use at least one modifier (Ctrl, Alt, Shift or Win), or a function key such as F9.")
             )
     return Hotkey(frozenset(mods), key)
 
@@ -162,7 +163,7 @@ def hotkey_vk(key: str) -> int:
         return 0x70 + int(key[1:]) - 1
     if key in _WIN32_VK:
         return _WIN32_VK[key]
-    raise HotkeyError(f"No virtual-key code for '{key}'.")
+    raise HotkeyError(tr("No virtual-key code for '{key}'.", key=key))
 
 
 def to_win32(hotkey: str | Hotkey) -> tuple[int, int]:
@@ -240,6 +241,7 @@ class ConflictMemory:
         return cls(entries=dict(raw) if isinstance(raw, dict) else {})
 
     def record(self, hotkey: str, reason: str = "in use by another app or game", now: float | None = None) -> None:
+        # The reason is stored as an English key and translated when displayed.
         try:
             key = canonical_hotkey(hotkey)
         except HotkeyError:

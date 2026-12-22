@@ -26,6 +26,7 @@ Havoc runs on Python and bundles the following components in the Windows build
 | cffi | Foreign-function bindings used by soundfile / vosk | MIT | Copyright © Armin Rigo, Maciej Fijalkowski and contributors | https://github.com/python-cffi/cffi |
 | Pillow (build/showcase tool) | Icon and showcase image generation | MIT-CMU / HPND | Copyright © Secret Labs AB, Fredrik Lundh, Jeffrey A. Clark and contributors | https://github.com/python-pillow/Pillow/blob/main/LICENSE |
 | PyInstaller (build tool) | Builds the one-file EXE | GPL-2.0-or-later with **Bootloader Exception** | Copyright © PyInstaller Development Team | https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt |
+| Inno Setup language files (`installer/Languages/*.isl`) | Translated Setup wizard messages for 39 installer languages | Inno Setup License (permissive; notices retained) | Copyright © 1997-2026 Jordan Russell; portions © 2000-2026 Martijn Laan | https://github.com/jrsoftware/issrc · `installer/Languages/NOTICE.txt` |
 | pytest (development only) | Test suite | MIT | Copyright © Holger Krekel and pytest-dev team | https://docs.pytest.org/ |
 
 Transitive dependencies inside those wheels (for example Qt's own third-party libraries
@@ -159,10 +160,11 @@ MyInstants entries (`scripts/catalog.py`), a bulk downloader
   VB-Cable website. Speech recognition runs offline in the Vosk model on the local PC.
 - All settings, packs and logs stay in the local data folder (`C:\Program Files\Havoc` or
   `%APPDATA%\Havoc`).
-- The UI is in English. There are no region locks or geographic restrictions; anyone with
-  a 64-bit Windows 10/11 PC can use Havoc. Voice triggers currently use the small
-  US-English Vosk model (English trigger words); other Vosk models can be placed in the
-  models folder by advanced users.
+- The UI is available in 39 languages and follows the Windows display language by default,
+  or a manual choice in Settings. There are no region locks or geographic restrictions;
+  anyone with a 64-bit Windows 10/11 PC can use Havoc. Voice triggers currently use the
+  small US-English Vosk model (English trigger words); other Vosk models can be placed in
+  the models folder by advanced users.
 
 ## 5. License summary
 
@@ -177,3 +179,4 @@ MyInstants entries (`scripts/catalog.py`), a bulk downloader
 | Pillow | MIT-CMU (HPND) |
 | PyInstaller | GPL-2.0-or-later with bootloader exception |
 | VB-Cable | Proprietary donationware by VB-Audio; separate download, not bundled |
+| Inno Setup language files (`installer/Languages/`) | Inno Setup License; unmodified copies from `jrsoftware/issrc`; see `installer/Languages/NOTICE.txt` |

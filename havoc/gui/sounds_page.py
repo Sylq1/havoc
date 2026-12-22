@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..hotkeys import HotkeyError, allocate_hotkey, canonical_hotkey, suggest_alternatives
+from ..i18n import tr
 from .widgets import HotkeyEdit, fmt_db
 
 
@@ -32,6 +33,7 @@ class SoundsPage(QWidget):
         self.ctx = ctx
         self._current_id: str | None = None
         self._loading = False
+        self._status_key: tuple[str, dict] | None = None
 
         root = QHBoxLayout(self)
         root.setContentsMargins(22, 18, 22, 14)
@@ -40,15 +42,15 @@ class SoundsPage(QWidget):
         # ------------------------------------------------ left: sound list
         left = QVBoxLayout()
         left.setSpacing(8)
-        title = QLabel("SOUNDS")
+        title = QLabel(tr("SOUNDS"))
         title.setObjectName("PageTitle")
         left.addWidget(title)
-        hint = QLabel("Pick a sound to edit its hotkey, volume trim, cooldown and on/off state.")
+        hint = QLabel(tr("Pick a sound to edit its hotkey, volume trim, cooldown and on/off state."))
         hint.setObjectName("Hint")
         hint.setWordWrap(True)
         left.addWidget(hint)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search sounds…")
+        self.search.setPlaceholderText(tr("Search sounds…"))
         self.search.textChanged.connect(self._apply_filter)
         left.addWidget(self.search)
         self.list = QListWidget()
@@ -66,7 +68,7 @@ class SoundsPage(QWidget):
         ec = QVBoxLayout(self.editor_card)
         ec.setContentsMargins(16, 14, 16, 14)
         ec.setSpacing(10)
-        self.editor_title = QLabel("Select a sound")
+        self.editor_title = QLabel(tr("Select a sound"))
         self.editor_title.setObjectName("SectionTitle")
         ec.addWidget(self.editor_title)
 
@@ -84,16 +86,18 @@ class SoundsPage(QWidget):
         self.hotkey_edit = HotkeyEdit()
         self.hotkey_edit.hotkeyChanged.connect(self._update_hotkey_warnings)
         hk_row.addWidget(self.hotkey_edit, 1)
-        self.clear_hotkey_btn = QPushButton("Clear")
+        self.clear_hotkey_btn = QPushButton(tr("Clear"))
         self.clear_hotkey_btn.setObjectName("GhostButton")
         self.clear_hotkey_btn.clicked.connect(self._clear_hotkey)
         hk_row.addWidget(self.clear_hotkey_btn)
-        self.free_hotkey_btn = QPushButton("Use free key")
+        self.free_hotkey_btn = QPushButton(tr("Use free key"))
         self.free_hotkey_btn.setObjectName("GhostButton")
-        self.free_hotkey_btn.setToolTip("Assign the first free hotkey that is not used by this pack, panic mute or a game/app")
+        self.free_hotkey_btn.setToolTip(
+            tr("Assign the first free hotkey that is not used by this pack, panic mute or a game/app")
+        )
         self.free_hotkey_btn.clicked.connect(self._use_free_hotkey)
         hk_row.addWidget(self.free_hotkey_btn)
-        form.addRow("Hotkey", hk_row)
+        form.addRow(tr("Hotkey"), hk_row)
         self.hotkey_warn = QLabel("")
         self.hotkey_warn.setObjectName("Hint")
         self.hotkey_warn.setWordWrap(True)
@@ -101,43 +105,46 @@ class SoundsPage(QWidget):
         form.addRow("", self.hotkey_warn)
 
         self.trim_spin = self._spin(-24.0, 12.0, 0.5, " dB", decimals=1)
-        self.trim_spin.setToolTip("Base volume trim for this sound, added on top of the automatic volume matching")
-        form.addRow("Volume trim", self.trim_spin)
+        self.trim_spin.setToolTip(
+            tr("Base volume trim for this sound, added on top of the automatic volume matching")
+        )
+        form.addRow(tr("Volume trim"), self.trim_spin)
 
         self.cooldown_spin = self._spin(0.0, 60.0, 0.1, " s", decimals=1)
-        self.cooldown_spin.setToolTip("Minimum time between two triggers of this sound")
-        form.addRow("Cooldown", self.cooldown_spin)
+        self.cooldown_spin.setToolTip(tr("Minimum time between two triggers of this sound"))
+        form.addRow(tr("Cooldown"), self.cooldown_spin)
 
-        self.enabled_check = QCheckBox("Sound is enabled (hotkey, voice and scream triggers)")
-        form.addRow("Enabled", self.enabled_check)
+        self.enabled_check = QCheckBox(tr("Sound is enabled (hotkey, voice and scream triggers)"))
+        form.addRow(tr("Enabled"), self.enabled_check)
 
         self.fixed_label = QLabel("")
         self.fixed_label.setObjectName("Hint")
         self.fixed_label.setWordWrap(False)
         self.fixed_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        form.addRow("Built-in preset", self.fixed_label)
+        form.addRow(tr("Built-in preset"), self.fixed_label)
 
         self.info_label = QLabel("")
         self.info_label.setObjectName("Hint")
         self.info_label.setWordWrap(True)
         self.info_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        form.addRow("Audio", self.info_label)
+        form.addRow(tr("Audio"), self.info_label)
 
         scroll.setWidget(form_host)
         ec.addWidget(scroll, 1)
 
         buttons = QHBoxLayout()
         buttons.setSpacing(8)
-        self.save_btn = QPushButton("Save changes")
+        self.save_btn = QPushButton(tr("Save changes"))
         self.save_btn.setObjectName("PrimaryButton")
         self.save_btn.clicked.connect(self._save)
         buttons.addWidget(self.save_btn)
-        self.revert_btn = QPushButton("Revert")
+        self.revert_btn = QPushButton(tr("Revert"))
         self.revert_btn.setObjectName("GhostButton")
         self.revert_btn.clicked.connect(lambda: self._load_sound(self._current_id))
         buttons.addWidget(self.revert_btn)
-        self.test_btn = QPushButton("▶ Test")
+        self.test_btn = QPushButton(tr("▶ Test"))
         self.test_btn.setObjectName("GhostButton")
+        self.test_btn.setToolTip(tr("Play this sound once through the virtual cable"))
         self.test_btn.clicked.connect(self._test_sound)
         buttons.addWidget(self.test_btn)
         buttons.addStretch(1)
@@ -147,8 +154,10 @@ class SoundsPage(QWidget):
         self.save_status.setObjectName("Hint")
         ec.addWidget(self.save_status)
         pro_hint = QLabel(
-            "The trigger words, overlap rule and scream flag of the built-in sounds are fixed in the free edition. "
-            "Custom triggers, your own sounds and custom packs are planned for Havoc Pro."
+            tr(
+                "The trigger words, overlap rule and scream flag of the built-in sounds are fixed in the free edition. "
+                "Custom triggers, your own sounds and custom packs are planned for Havoc Pro."
+            )
         )
         pro_hint.setObjectName("Hint")
         pro_hint.setWordWrap(True)
@@ -176,6 +185,13 @@ class SoundsPage(QWidget):
         pack = self._pack()
         return pack.sound_by_id(sound_id) if pack and sound_id else None
 
+    def _set_status(self, key: str | None, **kwargs) -> None:
+        self._status_key = (key, kwargs) if key else None
+        self.save_status.setText(tr(key, **kwargs) if key else "")
+
+    def _set_error(self, exc: Exception) -> None:
+        self.save_status.setText("⚠ " + tr(str(exc)))
+
     # ------------------------------------------------------------------ list
     def refresh_list(self, select_id: str | None = None) -> None:
         pack = self._pack()
@@ -188,19 +204,25 @@ class SoundsPage(QWidget):
                 hk = sound.hotkey or "—"
                 flags = ""
                 if not sound.enabled:
-                    flags = "  (off)"
+                    flags = "  " + tr("(off)")
                 if sound.scream:
                     flags += "  🔊"
                 if sound.id in self.ctx.missing_audio:
                     flags += "  ⚠"
                 item.setText(f"{sound.title}{flags}\n   {hk}")
                 item.setData(Qt.UserRole, sound.id)
-                item.setToolTip(", ".join(sound.triggers) if sound.triggers else "No trigger words")
+                item.setToolTip(
+                    tr("Triggers: {list}", list=", ".join(sound.triggers))
+                    if sound.triggers
+                    else tr("No trigger words")
+                )
                 self.list.addItem(item)
         self.list.blockSignals(False)
         self._apply_filter(self.search.text())
         total = len(pack.sounds) if pack else 0
-        self.count_label.setText(f"{total} sounds in {pack.name}" if pack else "")
+        self.count_label.setText(
+            tr("{total} sounds in {pack}", total=total, pack=pack.name) if pack else ""
+        )
         target = self._find_item(keep)
         if target is not None:
             self.list.setCurrentItem(target)
@@ -209,7 +231,7 @@ class SoundsPage(QWidget):
         else:
             self._current_id = None
             self.editor_card.setEnabled(False)
-            self.editor_title.setText("No sounds in this pack")
+            self.editor_title.setText(tr("No sounds in this pack"))
 
     def _find_item(self, sound_id: str | None) -> QListWidgetItem | None:
         if not sound_id:
@@ -257,28 +279,32 @@ class SoundsPage(QWidget):
         self.trim_spin.setValue(sound.volume_trim_db)
         self.cooldown_spin.setValue(sound.cooldown_s)
         self.enabled_check.setChecked(sound.enabled)
-        triggers = ", ".join(f"“{t}”" for t in sound.triggers) if sound.triggers else "none"
-        speech = "partial and final results" if sound.trigger_on_partial else "final results only"
+        triggers = ", ".join(f"“{t}”" for t in sound.triggers) if sound.triggers else tr("none")
+        speech = tr("partial and final results") if sound.trigger_on_partial else tr("final results only")
         preset = [
-            f"Triggers: {triggers} · Speech matching: {speech}",
-            f"Overlap when playing: {sound.overlap} · Scream trigger: {'yes' if sound.scream else 'no'}",
+            tr("Triggers: {list}", list=triggers) + " · " + tr("Speech matching") + ": " + speech,
+            tr("Overlap when playing") + ": " + tr(sound.overlap)
+            + " · " + tr("Scream trigger") + ": " + (tr("yes") if sound.scream else tr("no")),
         ]
         self.fixed_label.setText("\n".join(preset))
         clip = self.ctx.clips.get(sound.id)
         missing = self.ctx.missing_audio.get(sound.id)
         if clip is not None:
-            info = (
-                f"{clip.duration_s:.2f} s · RMS {fmt_db(clip.rms_db)} · peak {fmt_db(clip.peak_db)} · 48 kHz stereo"
+            info = tr(
+                "{duration:.2f} s · RMS {rms} · peak {peak} · 48 kHz stereo",
+                duration=clip.duration_s,
+                rms=fmt_db(clip.rms_db),
+                peak=fmt_db(clip.peak_db),
             )
         elif missing:
             info = f"⚠ {missing}"
         else:
-            info = "No audio loaded."
+            info = tr("No audio loaded.")
         self.info_label.setText(info)
         if sound_id != previous_id:
             # Keep the "Saved" confirmation visible when the list refreshes
             # after saving the sound that is already open in the editor.
-            self.save_status.setText("")
+            self._set_status(None)
         self._loading = False
         self._update_hotkey_warnings()
 
@@ -298,23 +324,31 @@ class SoundsPage(QWidget):
             try:
                 canon = canonical_hotkey(text)
             except HotkeyError as exc:
-                warn = f"⚠ {exc}"
+                warn = "⚠ " + tr(str(exc))
             else:
                 if canon in taken:
-                    warn = f"⚠ {canon} is in use by another app or game (remembered from earlier attempts). Pick a different key."
+                    warn = tr(
+                        "⚠ {hotkey} is in use by another app or game (remembered from earlier attempts). "
+                        "Pick a different key.",
+                        hotkey=canon,
+                    )
                     suggestions = suggest_alternatives(canon, exclude, 3)
                 else:
                     owner = None
                     if pack:
                         owner = next((s for s in pack.sounds if s.hotkey == canon and s.id != self._current_id), None)
                     if owner is not None:
-                        warn = f"⚠ {canon} is already used by “{owner.title}” in this pack."
+                        warn = tr(
+                            "⚠ {hotkey} is already used by “{title}” in this pack.",
+                            hotkey=canon,
+                            title=owner.title,
+                        )
                         suggestions = suggest_alternatives(canon, exclude, 3)
                     elif canon == canonical_hotkey(self.ctx.settings.panic_hotkey):
-                        warn = f"⚠ {canon} is the panic-mute hotkey."
+                        warn = tr("⚠ {hotkey} is the panic-mute hotkey.", hotkey=canon)
                         suggestions = suggest_alternatives(canon, exclude, 3)
         if suggestions:
-            warn += "  Free alternatives: " + ",  ".join(suggestions)
+            warn += "  " + tr("Free alternatives: {list}", list=",  ".join(suggestions))
         self.hotkey_warn.setText(warn)
 
     def _clear_hotkey(self) -> None:
@@ -334,7 +368,7 @@ class SoundsPage(QWidget):
         if hk:
             self.hotkey_edit.setText(hk)
         else:
-            self.save_status.setText("No free hotkey left in the pool. Clear another sound's hotkey first.")
+            self._set_status("No free hotkey left in the pool. Clear another sound's hotkey first.")
         self._update_hotkey_warnings()
 
     def _collect(self):
@@ -346,7 +380,7 @@ class SoundsPage(QWidget):
             try:
                 hk_text = canonical_hotkey(hk_text)
             except HotkeyError as exc:
-                self.save_status.setText(f"⚠ {exc}")
+                self._set_error(exc)
                 return None
         return {
             "hotkey": hk_text,
@@ -366,21 +400,42 @@ class SoundsPage(QWidget):
         if data["hotkey"] and pack is not None:
             for other in pack.sounds:
                 if other.id != sound.id and other.hotkey == data["hotkey"]:
-                    self.save_status.setText(f"⚠ Hotkey {data['hotkey']} is already used by “{other.title}”.")
+                    self._set_status(
+                        "⚠ Hotkey {hotkey} is already used by “{title}”.",
+                        hotkey=data["hotkey"],
+                        title=other.title,
+                    )
                     return False
         # Preserve the sound's id while applying the edits.
         for key, value in data.items():
             setattr(sound, key, value)
         sound.normalize()
         self.ctx.sound_edited(sound.id)
-        self.status_message.emit(f"Saved “{sound.title}”.")
-        self._saved_message = "✓ Saved. Hotkey, volume and cooldown are live."
+        self.status_message.emit(tr("Saved “{title}”.", title=sound.title))
+        self._set_status("✓ Saved. Hotkey, volume and cooldown are live.")
         self.refresh_list(sound.id)
         self.editor_title.setText(sound.title)
-        self.save_status.setText(self._saved_message)
+        if self._status_key is not None:
+            key, kwargs = self._status_key
+            self.save_status.setText(tr(key, **kwargs))
         self.changed.emit()
         return True
 
     def _test_sound(self) -> None:
         if self._current_id:
             self.ctx.trigger_sound(self._current_id, "manual")
+
+    def retranslate(self) -> None:
+        self.search.setPlaceholderText(tr("Search sounds…"))
+        self.refresh_list(self._current_id)
+        if self._current_id:
+            self._load_sound(self._current_id)
+        else:
+            self.editor_title.setText(tr("Select a sound"))
+            self.info_label.setText("")
+            self.fixed_label.setText("")
+            self._set_status(None)
+            self.hotkey_warn.setText("")
+        if self._status_key is not None:
+            key, kwargs = self._status_key
+            self.save_status.setText(tr(key, **kwargs))

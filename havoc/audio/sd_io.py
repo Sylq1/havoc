@@ -24,6 +24,7 @@ from .devices import (
     resolve_input_device,
     resolve_output_device,
 )
+from ..i18n import tr
 from .engine import AudioEngine
 
 
@@ -104,7 +105,7 @@ class SoundDeviceIO:
             if self._monitor is not None:
                 self._put_latest(self._monitor_q, mix)
         except Exception as exc:  # keep the audio thread alive
-            self.engine.note_error(f"Audio callback error: {exc}")
+            self.engine.note_error(tr("Audio callback error: {error}", error=exc))
 
     def _primary_cb(self, outdata, frames, time_info, status) -> None:
         if status:
@@ -134,7 +135,7 @@ class SoundDeviceIO:
             try:
                 mon_idx = resolve_output_device(devices, self.monitor_query, sd)
             except AudioDeviceError as exc:
-                self.warning = f"Monitor output disabled: {exc}"
+                self.warning = tr("Monitor output disabled: {error}", error=exc)
                 mon_idx = None
         common = dict(samplerate=self.sample_rate, blocksize=self.blocksize, dtype="float32", latency="low")
         try:
@@ -155,9 +156,13 @@ class SoundDeviceIO:
         except Exception as exc:
             self.stop()
             raise AudioDeviceError(
-                f"Could not open the audio devices ({by_index.get(in_idx).name if in_idx in by_index else in_idx} -> "
-                f"{by_index.get(prim_idx).name if prim_idx in by_index else prim_idx}): {exc}. "
-                "Close other apps that use the device, or pick different devices in Settings > Audio."
+                tr(
+                    "Could not open the audio devices ({input} -> {output}): {error}. "
+                    "Close other apps that use the device, or pick different devices in Settings > Audio.",
+                    input=by_index.get(in_idx).name if in_idx in by_index else in_idx,
+                    output=by_index.get(prim_idx).name if prim_idx in by_index else prim_idx,
+                    error=exc,
+                )
             ) from exc
 
         self._input_name = by_index[in_idx].name if in_idx in by_index else str(in_idx)

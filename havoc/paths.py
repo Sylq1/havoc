@@ -14,6 +14,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .i18n import tr
+
 APP_NAME = "Havoc"
 DEFAULT_PORT = "CABLE Input"
 ENV_DATA_DIR = "HAVOC_DATA_DIR"
@@ -98,9 +100,9 @@ def resolve_data_dir(
         try:
             path.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            raise DataDirError(f"Cannot create data folder {path}: {exc}") from exc
+            raise DataDirError(tr("Cannot create data folder {path}: {error}", path=path, error=exc)) from exc
         if not is_dir_writable(path):
-            raise DataDirError(f"Data folder is not writable: {path}")
+            raise DataDirError(tr("Data folder is not writable: {path}", path=path))
         return DataDirChoice(path=path, fallback_used=False, reason="explicit")
 
     pref = Path(preferred) if preferred is not None else program_files_dir(e)
@@ -112,13 +114,25 @@ def resolve_data_dir(
         fb.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise DataDirError(
-            f"Cannot write to {pref} and cannot create the fallback folder {fb}: {exc}"
+            tr(
+                "Cannot write to {preferred} and cannot create the fallback folder {fallback}: {error}",
+                preferred=pref,
+                fallback=fb,
+                error=exc,
+            )
         ) from exc
     if not is_dir_writable(fb):
-        raise DataDirError(f"Cannot write to {pref} or to the fallback folder {fb}.")
-    reason = (
-        f"{pref} is not writable (no permission). "
-        f"Havoc stores settings, sounds and logs in {fb} instead."
+        raise DataDirError(
+            tr(
+                "Cannot write to {preferred} or to the fallback folder {fallback}.",
+                preferred=pref,
+                fallback=fb,
+            )
+        )
+    reason = tr(
+        "{preferred} is not writable (no permission). Havoc stores settings, sounds and logs in {fallback} instead.",
+        preferred=pref,
+        fallback=fb,
     )
     return DataDirChoice(path=fb, fallback_used=True, reason=reason)
 
