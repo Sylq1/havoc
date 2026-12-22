@@ -65,26 +65,6 @@ function Find-InstallerWindow([int]$procId, [string]$exePath) {
     return $script:foundHwnd
 }
 
-function Get-TopWindowSummary() {
-    $items = [System.Collections.Generic.List[string]]::new()
-    $cb = [Win32+EnumWindowsProc]{
-        param($h, $l)
-        if ([Win32]::IsWindowVisible($h)) {
-            $t = Get-Text $h
-            if ($t.Length -gt 0) {
-                [uint32]$wpid = 0
-                [Win32]::GetWindowThreadProcessId($h, [ref]$wpid) | Out-Null
-                $pn = '?'
-                try { $pn = (Get-Process -Id $wpid -ErrorAction Stop).ProcessName } catch {}
-                $items.Add("$wpid/$pn::$t")
-            }
-        }
-        return $true
-    }
-    [Win32]::EnumWindows($cb, [IntPtr]::Zero) | Out-Null
-    return ($items -join ' | ')
-}
-
 function Get-ChildSummary($hwnd) {
     $items = [System.Collections.Generic.List[string]]::new()
     $cb = [Win32+EnumWindowsProc]{
@@ -99,6 +79,21 @@ function Get-ChildSummary($hwnd) {
     }
     [Win32]::EnumChildWindows($hwnd, $cb, [IntPtr]::Zero) | Out-Null
     return ($items -join ' | ')
+}
+
+function Has-VisibleProgress($hwnd) {
+    $script:foundProgress = $false
+    $cb = [Win32+EnumWindowsProc]{
+        param($h, $l)
+        if ([Win32]::IsWindowVisible($h)) {
+            $cls = [System.Text.StringBuilder]::new(128)
+            [Win32]::GetClassName($h, $cls, 128) | Out-Null
+            if ($cls.ToString() -match 'Progress') { $script:foundProgress = $true; return $false }
+        }
+        return $true
+    }
+    [Win32]::EnumChildWindows($hwnd, $cb, [IntPtr]::Zero) | Out-Null
+    return $script:foundProgress
 }
 
 function Activate-Window($hwnd) {
@@ -177,11 +172,7 @@ foreach ($lang in $languageList) {
         }
         if ($hwnd -eq [IntPtr]::Zero) {
             $proc.Refresh()
-            $logTail = ''
-            if (Test-Path $setupLog) { $logTail = (Get-Content -Raw $setupLog) }
             "$lang ERROR: main window not found exited=$($proc.HasExited) code=$(if ($proc.HasExited) { $proc.ExitCode } else { 'running' })" | Add-Content -Encoding UTF8 $log
-            "$lang windows: $(Get-TopWindowSummary)" | Add-Content -Encoding UTF8 $log
-            if ($logTail) { "$lang setup.log: $logTail" | Add-Content -Encoding UTF8 $log }
             continue
         }
         Start-Sleep -Milliseconds 800
@@ -200,7 +191,16 @@ foreach ($lang in $languageList) {
             $proc.Refresh()
             $waited++
         }
-        Start-Sleep -Milliseconds 2500
+        Start-Sleep -Milliseconds 6000
+        $settle = 0
+        while ($settle -lt 120 -and -not $proc.HasExited) {
+            $hwnd = Find-InstallerWindow $proc.Id $exe
+            if ($hwnd -eq [IntPtr]::Zero) { break }
+            if (-not (Has-VisibleProgress $hwnd)) { break }
+            Start-Sleep -Milliseconds 500
+            $settle++
+        }
+        Start-Sleep -Milliseconds 1500
         $hwnd = Find-InstallerWindow $proc.Id $exe
         if ($hwnd -ne [IntPtr]::Zero) {
             "$lang 4-finish title='$(Get-Text $hwnd)' controls='$(Get-ChildSummary $hwnd)' installed=$(Test-Path (Join-Path $installDir 'Havoc.exe'))" | Add-Content -Encoding UTF8 $log
