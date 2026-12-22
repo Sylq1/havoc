@@ -23,6 +23,7 @@ jobs:
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           $out = "functional-check\windows-check.txt"
           New-Item -ItemType Directory -Force functional-check | Out-Null
