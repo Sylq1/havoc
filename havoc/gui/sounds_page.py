@@ -172,6 +172,9 @@ class SoundsPage(QWidget):
         s.setDecimals(decimals)
         s.setSuffix(suffix)
         s.setMinimumWidth(120)
+        # Numbers and unit suffixes stay readable in RTL layouts.
+        s.setProperty("havocKeepLtr", True)
+        s.setLayoutDirection(Qt.LeftToRight)
         return s
 
     def _pack(self):

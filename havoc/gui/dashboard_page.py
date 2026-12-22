@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
@@ -22,6 +24,12 @@ from ..history import SOURCE_ICONS
 from ..i18n import tr
 from . import theme
 from .widgets import MeterBar, WrapLabel, fmt_db
+
+
+def _short_meter_title(text: str) -> str:
+    """Drop a trailing parenthetical so long translated meter titles fit."""
+    cleaned = re.sub(r"\s*[\(（].*?[\)）]\s*$", "", text).strip()
+    return cleaned or text
 
 
 class DashboardPage(QWidget):
@@ -48,7 +56,7 @@ class DashboardPage(QWidget):
         row = QHBoxLayout()
         row.setSpacing(18)
         self.mic_meter = MeterBar(tr("Mic input"))
-        self.voice_meter = MeterBar(tr("Voice level (volume matching)"))
+        self.voice_meter = MeterBar(_short_meter_title(tr("Voice level (volume matching)")))
         self.out_meter = MeterBar(tr("Output to CABLE Input"))
         row.addWidget(self.mic_meter, 1)
         row.addWidget(self.voice_meter, 1)
@@ -131,7 +139,7 @@ class DashboardPage(QWidget):
         self.empty_hist = WrapLabel(tr("No triggers yet. Press a hotkey, click a sound or say a trigger word."))
         self.empty_hist.setObjectName("Hint")
         hl.addWidget(self.empty_hist)
-        body.addWidget(hist_card, 3)
+        body.addWidget(hist_card, 4)
         root.addLayout(body, 1)
 
         self._update_buttons()
@@ -227,7 +235,7 @@ class DashboardPage(QWidget):
 
     def retranslate(self) -> None:
         self.mic_meter.title = tr("Mic input")
-        self.voice_meter.title = tr("Voice level (volume matching)")
+        self.voice_meter.title = _short_meter_title(tr("Voice level (volume matching)"))
         self.out_meter.title = tr("Output to CABLE Input")
         self.table.setHorizontalHeaderLabels(
             [tr("Time"), tr("Sound"), tr("Source"), tr("Matched"), tr("Gain")]

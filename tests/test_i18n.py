@@ -413,6 +413,28 @@ class TestLayoutAndTranslationRegression:
         assert TRANSLATIONS["th"]["⌨ {n} HOTKEYS LIVE"] != "⌨ {n} HOTKEYS LIVE"
         assert "{n}" in TRANSLATIONS["th"]["⌨ {n} HOTKEYS LIVE"]
 
+    def test_rtl_spinboxes_keep_ltr_numbers(self, window, ctx, fake_hotkeys, qapp):
+        from PySide6.QtCore import Qt
+
+        from havoc.i18n_qt import apply_language_ui
+
+        set_language("ar")
+        apply_language_ui(qapp, window)
+        window.retranslate()
+        qapp.processEvents()
+        page = window.sounds_page
+        assert page.trim_spin.layoutDirection() == Qt.LeftToRight
+        assert page.cooldown_spin.layoutDirection() == Qt.LeftToRight
+
+    @pytest.mark.parametrize("lang", ["el", "he", "hi"])
+    def test_panic_status_message_is_natural(self, lang):
+        # Do not translate "live again" as "come back to life".
+        assert TRANSLATIONS[lang]["Panic mute off — live again."] not in (
+            "Η σίγαση πανικού απενεργοποιήθηκε — ζήσε ξανά.",
+            "השתקת פאניקה כבויה - תחיה שוב.",
+            "पैनिक म्यूट बंद करें — फिर से जीना शुरू करें।",
+        )
+
     def test_group_box_titles_are_translated(self, window, ctx, fake_hotkeys, qapp):
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QGroupBox

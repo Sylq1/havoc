@@ -338,7 +338,7 @@ QHeaderView::section {{
     color: {MUTED};
     border: none;
     border-bottom: 1px solid {BORDER};
-    padding: 7px 8px;
+    padding: 6px 6px;
     font-weight: 700;
     letter-spacing: 0.5px;
 }}

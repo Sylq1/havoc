@@ -175,7 +175,10 @@ def _apply_direction(root: QObject | None, direction: Qt.LayoutDirection) -> Non
         if not isinstance(obj, QWidget):
             continue
         try:
-            obj.setLayoutDirection(direction)
+            if obj.property("havocKeepLtr"):
+                obj.setLayoutDirection(Qt.LeftToRight)
+            else:
+                obj.setLayoutDirection(direction)
         except Exception:
             pass
         if isinstance(obj, QLabel):
