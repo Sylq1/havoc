@@ -14,9 +14,9 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat .github/fixr2a.b64 .github/fixr2b.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.tar.xz
+          cat .github/fixr2a.b64 .github/fixr2b.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
           mkdir -p /tmp/fix
-          tar -xJf /tmp/fix.tar.xz -C /tmp/fix
+          xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
           git apply --check /tmp/fix/fix.patch
           git apply /tmp/fix/fix.patch
           git rm .github/fixr2a.b64 .github/fixr2b.b64
