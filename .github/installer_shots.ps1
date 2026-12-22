@@ -1,4 +1,4 @@
-param([string]$Version = "1.1.1")
+param([string]$Version = "1.1.1", [string]$Languages = "")
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
@@ -17,8 +17,10 @@ public class Win32 {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
     [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
     public struct RECT { public int Left, Top, Right, Bottom; }
 }
@@ -30,15 +32,30 @@ function Get-Text($h) {
     return $sb.ToString()
 }
 
-function Find-MainWindow([int]$procId) {
+function Find-InstallerWindow([int]$procId, [string]$exePath) {
+    $exeBase = [System.IO.Path]::GetFileNameWithoutExtension($exePath)
+    foreach ($p in Get-Process -ErrorAction SilentlyContinue) {
+        $match = $false
+        try {
+            if ($p.Id -eq $procId -or $p.ProcessName -like "$exeBase*") { $match = $true }
+            if (-not $match -and $p.Path -and ($p.Path -ieq $exePath)) { $match = $true }
+        } catch {}
+        if ($match) {
+            try {
+                $p.Refresh()
+                if ($p.MainWindowHandle -ne [IntPtr]::Zero -and $p.MainWindowTitle.Length -gt 0) {
+                    return $p.MainWindowHandle
+                }
+            } catch {}
+        }
+    }
+    # Fallback: any visible top-level window with a Havoc/Setup title.
     $script:foundHwnd = [IntPtr]::Zero
     $cb = [Win32+EnumWindowsProc]{
         param($h, $l)
-        [uint32]$wpid = 0
-        [Win32]::GetWindowThreadProcessId($h, [ref]$wpid) | Out-Null
-        if ($wpid -eq $procId -and [Win32]::IsWindowVisible($h)) {
-            $title = Get-Text $h
-            if ($title.Length -gt 0) {
+        if ([Win32]::IsWindowVisible($h)) {
+            $t = Get-Text $h
+            if ($t -match 'Havoc|Setup') {
                 $script:foundHwnd = $h
                 return $false
             }
@@ -47,6 +64,26 @@ function Find-MainWindow([int]$procId) {
     }
     [Win32]::EnumWindows($cb, [IntPtr]::Zero) | Out-Null
     return $script:foundHwnd
+}
+
+function Get-TopWindowSummary() {
+    $items = [System.Collections.Generic.List[string]]::new()
+    $cb = [Win32+EnumWindowsProc]{
+        param($h, $l)
+        if ([Win32]::IsWindowVisible($h)) {
+            $t = Get-Text $h
+            if ($t.Length -gt 0) {
+                [uint32]$wpid = 0
+                [Win32]::GetWindowThreadProcessId($h, [ref]$wpid) | Out-Null
+                $pn = '?'
+                try { $pn = (Get-Process -Id $wpid -ErrorAction Stop).ProcessName } catch {}
+                $items.Add("$wpid/$pn::$t")
+            }
+        }
+        return $true
+    }
+    [Win32]::EnumWindows($cb, [IntPtr]::Zero) | Out-Null
+    return ($items -join ' | ')
 }
 
 function Get-ChildSummary($hwnd) {
@@ -78,16 +115,26 @@ function Save-Shot($hwnd, [string]$path) {
     [Win32]::GetWindowRect($hwnd, [ref]$r) | Out-Null
     $w = $r.Right - $r.Left
     $h = $r.Bottom - $r.Top
+    if ($w -le 0 -or $h -le 0) { return $false }
     $bmp = [System.Drawing.Bitmap]::new($w, $h)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    $hdc = $g.GetHdc()
+    $ok = [Win32]::PrintWindow($hwnd, $hdc, 2)
+    $g.ReleaseHdc($hdc)
+    if (-not $ok) {
+        $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    }
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose()
     $bmp.Dispose()
     [Win32]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0003) | Out-Null
+    return $true
 }
 
 function Send-Enter($hwnd) {
+    # Simulate an Alt tap so SetForegroundWindow is allowed, then press Enter.
+    [Win32]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+    [Win32]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
     Activate-Window $hwnd
     [Win32]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero)
     [Win32]::keybd_event(0x0D, 0, 2, [UIntPtr]::Zero)
@@ -102,53 +149,72 @@ $log = Join-Path $outDir "log.txt"
 $exe = Join-Path $env:TEMP "Havoc-Setup-$Version.exe"
 $url = "https://github.com/Sylq1/havoc/releases/download/v$Version/Havoc-Setup-$Version.exe"
 Invoke-WebRequest -Uri $url -OutFile $exe
+Unblock-File -Path $exe -ErrorAction SilentlyContinue
+$exeBase = [System.IO.Path]::GetFileNameWithoutExtension($exe)
 
-$languages = @("nl", "fr", "de", "es", "pl", "tr", "ru", "el", "ar", "he", "hi", "th", "ja", "ko", "zh_hans", "zh_hant")
-foreach ($lang in $languages) {
+if ($Languages.Trim().Length -gt 0) {
+    $languageList = @($Languages.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+} else {
+    $languageList = @("nl", "fr", "de", "es", "pl", "tr", "ru", "el", "ar", "he", "hi", "th", "ja", "ko", "zh_hans", "zh_hant")
+}
+
+foreach ($lang in $languageList) {
     $langDir = Join-Path $outDir $lang
     New-Item -ItemType Directory -Force -Path $langDir | Out-Null
     $installDir = Join-Path $env:TEMP "havoc-install-$lang"
+    $setupLog = Join-Path $langDir "setup.log"
     Remove-Item -Recurse -Force $installDir -ErrorAction SilentlyContinue
+    Remove-Item -Force $setupLog -ErrorAction SilentlyContinue
     try {
-        $proc = Start-Process -FilePath $exe -ArgumentList "/LANG=$lang", "/SP-", '/TASKS="!vbcable"', "/DIR=$installDir", "/NOICONS" -PassThru
+        Get-Process -Name "$exeBase*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 300
+        $proc = Start-Process -FilePath $exe -ArgumentList "/LANG=$lang", "/SP-", '/TASKS="!vbcable"', "/DIR=$installDir", "/NOICONS", "/LOG=$setupLog" -PassThru
         $hwnd = [IntPtr]::Zero
         for ($i = 0; $i -lt 60 -and $hwnd -eq [IntPtr]::Zero; $i++) {
             Start-Sleep -Milliseconds 500
-            $hwnd = Find-MainWindow $proc.Id
+            $hwnd = Find-InstallerWindow $proc.Id $exe
         }
         if ($hwnd -eq [IntPtr]::Zero) {
-            "$lang ERROR: main window not found" | Add-Content -Encoding UTF8 $log
+            $proc.Refresh()
+            $logTail = ''
+            if (Test-Path $setupLog) { $logTail = (Get-Content -Raw $setupLog) }
+            "$lang ERROR: main window not found exited=$($proc.HasExited) code=$(if ($proc.HasExited) { $proc.ExitCode } else { 'running' })" | Add-Content -Encoding UTF8 $log
+            "$lang windows: $(Get-TopWindowSummary)" | Add-Content -Encoding UTF8 $log
+            if ($logTail) { "$lang setup.log: $logTail" | Add-Content -Encoding UTF8 $log }
             continue
         }
         Start-Sleep -Milliseconds 800
         foreach ($step in @("1-welcome", "2-destination", "3-tasks", "4-ready")) {
+            $hwnd = Find-InstallerWindow $proc.Id $exe
+            if ($hwnd -eq [IntPtr]::Zero) { break }
             "$lang $step title='$(Get-Text $hwnd)' controls='$(Get-ChildSummary $hwnd)'" | Add-Content -Encoding UTF8 $log
-            Save-Shot $hwnd (Join-Path $langDir "$step.png")
+            Save-Shot $hwnd (Join-Path $langDir "$step.png") | Out-Null
             Send-Enter $hwnd
             Start-Sleep -Milliseconds 900
-            $hwnd = Find-MainWindow $proc.Id
-            if ($hwnd -eq [IntPtr]::Zero) { break }
         }
+        $hwnd = Find-InstallerWindow $proc.Id $exe
         if ($hwnd -ne [IntPtr]::Zero) {
             $waited = 0
+            $proc.Refresh()
             while (-not (Test-Path (Join-Path $installDir "Havoc.exe")) -and $waited -lt 120 -and -not $proc.HasExited) {
                 Start-Sleep -Milliseconds 500
+                $proc.Refresh()
                 $waited++
             }
-            Start-Sleep -Milliseconds 1500
-            $hwnd = Find-MainWindow $proc.Id
+            Start-Sleep -Milliseconds 1800
+            $hwnd = Find-InstallerWindow $proc.Id $exe
             if ($hwnd -ne [IntPtr]::Zero) {
                 "$lang 5-finish title='$(Get-Text $hwnd)' controls='$(Get-ChildSummary $hwnd)' installed=$(Test-Path (Join-Path $installDir 'Havoc.exe'))" | Add-Content -Encoding UTF8 $log
-                Save-Shot $hwnd (Join-Path $langDir "5-finish.png")
+                Save-Shot $hwnd (Join-Path $langDir "5-finish.png") | Out-Null
             } else {
                 "$lang 5-finish ERROR: window gone installed=$(Test-Path (Join-Path $installDir 'Havoc.exe'))" | Add-Content -Encoding UTF8 $log
             }
         }
-        if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+        if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
     } catch {
         "$lang ERROR: $_" | Add-Content -Encoding UTF8 $log
     } finally {
-        Get-Process -Name "Havoc-Setup-$Version" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-Process -Name "$exeBase*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Milliseconds 300
         Remove-Item -Recurse -Force $installDir -ErrorAction SilentlyContinue
     }
