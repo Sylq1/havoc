@@ -437,6 +437,31 @@ class TestLayoutAndTranslationRegression:
             "पैनिक म्यूट बंद करें — फिर से जीना शुरू करें।",
         )
 
+    @pytest.mark.parametrize("lang", ["ru", "el", "hi", "fr", "pl", "de", "ar", "he"])
+    def test_sounds_editor_form_fits_scroll_card(self, lang, window, ctx, fake_hotkeys, qapp):
+        from PySide6.QtCore import QPoint
+        from PySide6.QtWidgets import QScrollArea
+
+        from havoc.gui import main_window as mw
+        from havoc.i18n_qt import apply_language_ui
+
+        window.resize(1060, 749)
+        set_language(lang)
+        apply_language_ui(qapp, window)
+        window.retranslate()
+        window.go_to(mw.PAGE_SOUNDS)
+        page = window.sounds_page
+        page.select_sound("air-horn")
+        qapp.processEvents()
+        card = page.editor_card
+        scroll = card.findChild(QScrollArea)
+        assert scroll is not None
+        assert scroll.horizontalScrollBar().maximum() == 0
+        spin_pos = page.trim_spin.mapTo(window, QPoint(0, 0))
+        card_pos = card.mapTo(window, QPoint(0, 0))
+        assert spin_pos.x() >= card_pos.x()
+        assert spin_pos.x() + page.trim_spin.width() <= card_pos.x() + card.width()
+
     def test_group_box_titles_are_translated(self, window, ctx, fake_hotkeys, qapp):
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QGroupBox

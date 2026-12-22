@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox,
     QDoubleSpinBox,
     QFormLayout,
     QFrame,
@@ -21,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..hotkeys import HotkeyError, allocate_hotkey, canonical_hotkey, suggest_alternatives
 from ..i18n import tr
-from .widgets import HotkeyEdit, WrapLabel, fmt_db
+from .widgets import HotkeyEdit, WrapCheckBox, WrapLabel, fmt_db
 
 
 class SoundsPage(QWidget):
@@ -80,23 +79,32 @@ class SoundsPage(QWidget):
         form.setSpacing(9)
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        # Let long RTL labels/rows wrap instead of forcing the scroll host wider
+        # than the card (which shifted the fields off the left edge in Arabic).
+        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
 
-        hk_row = QHBoxLayout()
+        hk_row = QVBoxLayout()
         hk_row.setSpacing(6)
+        hk_top = QHBoxLayout()
+        hk_top.setSpacing(6)
         self.hotkey_edit = HotkeyEdit()
         self.hotkey_edit.hotkeyChanged.connect(self._update_hotkey_warnings)
-        hk_row.addWidget(self.hotkey_edit, 1)
+        hk_top.addWidget(self.hotkey_edit, 1)
         self.clear_hotkey_btn = QPushButton(tr("Clear"))
         self.clear_hotkey_btn.setObjectName("GhostButton")
         self.clear_hotkey_btn.clicked.connect(self._clear_hotkey)
-        hk_row.addWidget(self.clear_hotkey_btn)
+        hk_top.addWidget(self.clear_hotkey_btn)
+        hk_row.addLayout(hk_top)
         self.free_hotkey_btn = QPushButton(tr("Use free key"))
         self.free_hotkey_btn.setObjectName("GhostButton")
         self.free_hotkey_btn.setToolTip(
             tr("Assign the first free hotkey that is not used by this pack, panic mute or a game/app")
         )
         self.free_hotkey_btn.clicked.connect(self._use_free_hotkey)
-        hk_row.addWidget(self.free_hotkey_btn)
+        hk_free_row = QHBoxLayout()
+        hk_free_row.addWidget(self.free_hotkey_btn)
+        hk_free_row.addStretch(1)
+        hk_row.addLayout(hk_free_row)
         form.addRow(tr("Hotkey"), hk_row)
         self.hotkey_warn = WrapLabel("")
         self.hotkey_warn.setObjectName("Hint")
@@ -113,7 +121,9 @@ class SoundsPage(QWidget):
         self.cooldown_spin.setToolTip(tr("Minimum time between two triggers of this sound"))
         form.addRow(tr("Cooldown"), self.cooldown_spin)
 
-        self.enabled_check = QCheckBox(tr("Sound is enabled (hotkey, voice and scream triggers)"))
+        self.enabled_check = WrapCheckBox(
+            tr("Sound is enabled (hotkey, voice and scream triggers)")
+        )
         form.addRow(tr("Enabled"), self.enabled_check)
 
         self.fixed_label = WrapLabel("")
@@ -426,6 +436,7 @@ class SoundsPage(QWidget):
 
     def retranslate(self) -> None:
         self.search.setPlaceholderText(tr("Search sounds…"))
+        self.enabled_check.setText(tr("Sound is enabled (hotkey, voice and scream triggers)"))
         self.refresh_list(self._current_id)
         if self._current_id:
             self._load_sound(self._current_id)

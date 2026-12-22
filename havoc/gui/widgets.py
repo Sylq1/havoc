@@ -14,6 +14,7 @@ from PySide6.QtGui import (
     QPen,
 )
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -88,6 +89,56 @@ class WrapLabel(QLabel):
         if event.type() in (QEvent.FontChange, QEvent.StyleChange, QEvent.LayoutDirectionChange):
             self._sync_height()
 
+
+
+class WrapCheckBox(QWidget):
+    """Check box whose label wraps instead of forcing a wide minimum layout.
+
+    Qt's QCheckBox paints a single line and reports the full text width as its
+    minimum width, which made translated sound-editor forms wider than their
+    scroll card (clipping fields and buttons).  This keeps a real QCheckBox for
+    focus/keyboard state and shows the text in a wrapping WrapLabel.
+    """
+
+    toggled = Signal(bool)
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._check = QCheckBox(self)
+        self._label = WrapLabel(text, self)
+        self._label.setStyleSheet("background: transparent;")
+        self._label.setCursor(Qt.PointingHandCursor)
+        self._label.installEventFilter(self)
+        self._check.setAccessibleName(text)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        layout.addWidget(self._check, 0, Qt.AlignTop)
+        layout.addWidget(self._label, 1)
+        self._check.toggled.connect(self.toggled.emit)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if obj is self._label and event.type() == QEvent.MouseButtonRelease:
+            if self.isEnabled():
+                self._check.toggle()
+            return True
+        return super().eventFilter(obj, event)
+
+    def text(self) -> str:
+        return self._label.text()
+
+    def setText(self, text: str) -> None:  # noqa: N802
+        self._label.setText(text)
+        self._check.setAccessibleName(text)
+
+    def isChecked(self) -> bool:  # noqa: N802
+        return self._check.isChecked()
+
+    def setChecked(self, checked: bool) -> None:  # noqa: N802
+        self._check.setChecked(checked)
+
+    def toggle(self) -> None:
+        self._check.toggle()
 
 
 class MeterBar(QWidget):

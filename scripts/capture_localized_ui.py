@@ -282,19 +282,6 @@ def capture(output: Path, languages: list[str]) -> list[dict]:
             win.go_to(mw.PAGE_SOUNDS)
             win.sounds_page.select_sound("air-horn")
             _settle(app, 0.2)
-            if lang in ("ar", "he", "en"):
-                s = win.sounds_page.trim_spin
-                le = s.lineEdit()
-                tl = le.mapTo(win, QPoint(0, 0))
-                sp = s.mapTo(win, QPoint(0, 0))
-                with open(output / "spin-debug.txt", "a", encoding="utf-8") as fh:
-                    fh.write(
-                        f"[{lang}] spin dir={s.layoutDirection().name} geom={s.geometry().getRect()} pos=({sp.x()},{sp.y()}) "
-                        f"le dir={le.layoutDirection().name} geom={le.geometry().getRect()} pos=({tl.x()},{tl.y()}) "
-                        f"text={s.text()!r} letext={le.text()!r} align={int(le.alignment().value)} "
-                        f"cursor={le.cursorPosition()} sel={le.selectionStart()} locale={s.locale().name()} "
-                        f"font={le.font().family()} pt={le.font().pointSize()} appdir={QApplication.layoutDirection().name}\n"
-                    )
             snap("sounds")
 
             # 3. Packs
