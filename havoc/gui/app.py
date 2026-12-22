@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
     from .icon import make_app_icon
-    from .i18n_qt import apply_language_ui
+    from ..i18n_qt import apply_language_ui
     from .main_window import MainWindow
     from .theme import apply_theme
     from .tray import HavocTray
