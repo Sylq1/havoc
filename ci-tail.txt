@@ -1,0 +1,250 @@
+2026-12-22T13:51:31.7836047Z   Using cached charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl.metadata (44 kB)
+2026-12-22T13:51:31.8187430Z Collecting idna<4,>=2.5 (from requests->vosk>=0.3.45->-r D:\a\havoc\havoc\requirements.txt (line 7))
+2026-12-22T13:51:31.8209617Z   Using cached idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+2026-12-22T13:51:31.8592415Z Collecting urllib3<3,>=1.26 (from requests->vosk>=0.3.45->-r D:\a\havoc\havoc\requirements.txt (line 7))
+2026-12-22T13:51:31.8611726Z   Using cached urllib3-2.8.1-py3-none-any.whl.metadata (6.9 kB)
+2026-12-22T13:51:31.9642042Z Collecting certifi>=2023.5.7 (from requests->vosk>=0.3.45->-r D:\a\havoc\havoc\requirements.txt (line 7))
+2026-12-22T13:51:31.9661404Z   Using cached certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-12-22T13:51:31.9766560Z Using cached pyside6-6.12.1-cp310-abi3-win_amd64.whl (3.6 kB)
+2026-12-22T13:51:31.9801990Z Using cached pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl (40.5 MB)
+2026-12-22T13:51:32.0076284Z Using cached pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl (81.9 MB)
+2026-12-22T13:51:32.0548521Z Using cached pyside6_pdf-6.12.1.140-cp310-abi3-win_amd64.whl (3.0 MB)
+2026-12-22T13:51:32.0588216Z Using cached pyside6_webengine-6.12.1.140-cp310-abi3-win_amd64.whl (132.0 MB)
+2026-12-22T13:51:32.1345940Z Using cached shiboken6-6.12.1-cp310-abi3-win_amd64.whl (1.3 MB)
+2026-12-22T13:51:32.1372614Z Using cached sounddevice-0.5.6-py3-none-win_amd64.whl (1.0 MB)
+2026-12-22T13:51:32.1400416Z Using cached numpy-2.5.5-cp312-cp312-win_amd64.whl (12.6 MB)
+2026-12-22T13:51:32.1491633Z Using cached scipy-1.18.1-cp312-cp312-win_amd64.whl (36.7 MB)
+2026-12-22T13:51:32.1711906Z Using cached soundfile-0.14.0-py2.py3-none-win_amd64.whl (1.0 MB)
+2026-12-22T13:51:32.1735089Z Using cached vosk-0.3.45-py3-none-win_amd64.whl (14.0 MB)
+2026-12-22T13:51:32.1831432Z Using cached cffi-2.1.1-cp312-cp312-win_amd64.whl (185 kB)
+2026-12-22T13:51:32.1853063Z Using cached pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-22T13:51:32.1909764Z Using cached pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-22T13:51:32.1944584Z Using cached pyinstaller-6.22.3-py3-none-win_amd64.whl (1.5 MB)
+2026-12-22T13:51:32.1972425Z Using cached pillow-13.0.0-cp312-cp312-win_amd64.whl (7.3 MB)
+2026-12-22T13:51:32.2029035Z Using cached iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-22T13:51:32.2046118Z Using cached pefile-2024.8.26-py3-none-any.whl (74 kB)
+2026-12-22T13:51:32.2066492Z Using cached pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-22T13:51:32.2095115Z Using cached pyinstaller_hooks_contrib-2026.11-py3-none-any.whl (469 kB)
+2026-12-22T13:51:32.2117734Z Using cached pywin32_ctypes-0.2.3-py3-none-any.whl (30 kB)
+2026-12-22T13:51:32.2136850Z Using cached setuptools-84.2.1-py3-none-any.whl (876 kB)
+2026-12-22T13:51:32.2160394Z Using cached altgraph-0.17.5-py2.py3-none-any.whl (21 kB)
+2026-12-22T13:51:32.2204202Z Using cached pycparser-3.12-py3-none-any.whl (62 kB)
+2026-12-22T13:51:32.2238222Z Using cached requests-2.34.2-py3-none-any.whl (73 kB)
+2026-12-22T13:51:32.2254477Z Using cached charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl (214 kB)
+2026-12-22T13:51:32.2271917Z Using cached idna-3.22-py3-none-any.whl (70 kB)
+2026-12-22T13:51:32.2293630Z Using cached urllib3-2.8.1-py3-none-any.whl (137 kB)
+2026-12-22T13:51:32.2315247Z Using cached certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-12-22T13:51:32.2337873Z Using cached tqdm-4.70.2-py3-none-any.whl (80 kB)
+2026-12-22T13:51:32.2354729Z Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-22T13:51:32.2371791Z Using cached websockets-17.4-cp312-cp312-win_amd64.whl (219 kB)
+2026-12-22T13:51:32.9440358Z Installing collected packages: altgraph, websockets, urllib3, typing-extensions, tqdm, srt, shiboken6, setuptools, pywin32-ctypes, pyinstaller-hooks-contrib, pygments, pycparser, pluggy, pillow, pefile, numpy, iniconfig, idna, charset_normalizer, certifi, scipy, requests, pytest, PySide6_Essentials, pyinstaller, cffi, vosk, soundfile, sounddevice, PySide6_Pdf, PySide6_Addons, PySide6_WebEngine, PySide6
+2026-12-22T13:52:01.8933144Z 
+2026-12-22T13:52:01.8970508Z Successfully installed PySide6-6.12.1 PySide6_Addons-6.12.1 PySide6_Essentials-6.12.1 PySide6_Pdf-6.12.1.140 PySide6_WebEngine-6.12.1.140 altgraph-0.17.5 certifi-2026.11.20 cffi-2.1.1 charset_normalizer-3.5.3 idna-3.22 iniconfig-2.3.1 numpy-2.5.5 pefile-2024.8.26 pillow-13.0.0 pluggy-1.7.0 pycparser-3.12 pygments-2.21.0 pyinstaller-6.22.3 pyinstaller-hooks-contrib-2026.11 pytest-9.2.0 pywin32-ctypes-0.2.3 requests-2.34.2 scipy-1.18.1 setuptools-84.2.1 shiboken6-6.12.1 sounddevice-0.5.6 soundfile-0.14.0 srt-3.5.3 tqdm-4.70.2 typing-extensions-4.16.0 urllib3-2.8.1 vosk-0.3.45 websockets-17.4
+2026-12-22T13:52:02.6354890Z [  0%] Connecting to alphacephei.com...
+2026-12-22T13:52:04.0823075Z [  1%] Downloading English speech model... 0 / 39 MB
+2026-12-22T13:52:04.2629157Z [  2%] Downloading English speech model... 1 / 39 MB
+2026-12-22T13:52:04.3218898Z [  3%] Downloading English speech model... 1 / 39 MB
+2026-12-22T13:52:04.5381413Z [  4%] Downloading English speech model... 1 / 39 MB
+2026-12-22T13:52:04.5384857Z [  5%] Downloading English speech model... 2 / 39 MB
+2026-12-22T13:52:04.5391447Z [  6%] Downloading English speech model... 2 / 39 MB
+2026-12-22T13:52:04.6704354Z [  7%] Downloading English speech model... 3 / 39 MB
+2026-12-22T13:52:04.7171944Z [  8%] Downloading English speech model... 3 / 39 MB
+2026-12-22T13:52:04.8137239Z [  9%] Downloading English speech model... 3 / 39 MB
+2026-12-22T13:52:04.8708101Z [ 10%] Downloading English speech model... 4 / 39 MB
+2026-12-22T13:52:04.9712043Z [ 11%] Downloading English speech model... 4 / 39 MB
+2026-12-22T13:52:05.0238871Z [ 12%] Downloading English speech model... 4 / 39 MB
+2026-12-22T13:52:05.1271256Z [ 13%] Downloading English speech model... 5 / 39 MB
+2026-12-22T13:52:05.3210315Z [ 14%] Downloading English speech model... 5 / 39 MB
+2026-12-22T13:52:05.3213002Z [ 15%] Downloading English speech model... 6 / 39 MB
+2026-12-22T13:52:05.5120647Z [ 16%] Downloading English speech model... 6 / 39 MB
+2026-12-22T13:52:05.6891609Z [ 17%] Downloading English speech model... 6 / 39 MB
+2026-12-22T13:52:05.8952314Z [ 18%] Downloading English speech model... 7 / 39 MB
+2026-12-22T13:52:05.9952374Z [ 19%] Downloading English speech model... 7 / 39 MB
+2026-12-22T13:52:06.2338860Z [ 20%] Downloading English speech model... 8 / 39 MB
+2026-12-22T13:52:06.5181320Z [ 21%] Downloading English speech model... 8 / 39 MB
+2026-12-22T13:52:06.6394699Z [ 22%] Downloading English speech model... 8 / 39 MB
+2026-12-22T13:52:06.9006311Z [ 23%] Downloading English speech model... 9 / 39 MB
+2026-12-22T13:52:07.0601789Z [ 24%] Downloading English speech model... 9 / 39 MB
+2026-12-22T13:52:07.4728725Z [ 25%] Downloading English speech model... 10 / 39 MB
+2026-12-22T13:52:07.6831383Z [ 26%] Downloading English speech model... 10 / 39 MB
+2026-12-22T13:52:08.0538313Z [ 27%] Downloading English speech model... 10 / 39 MB
+2026-12-22T13:52:08.4141827Z [ 28%] Downloading English speech model... 11 / 39 MB
+2026-12-22T13:52:08.5996622Z [ 29%] Downloading English speech model... 11 / 39 MB
+2026-12-22T13:52:08.9594835Z [ 30%] Downloading English speech model... 12 / 39 MB
+2026-12-22T13:52:09.1176731Z [ 31%] Downloading English speech model... 12 / 39 MB
+2026-12-22T13:52:09.4017313Z [ 32%] Downloading English speech model... 12 / 39 MB
+2026-12-22T13:52:09.5362914Z [ 33%] Downloading English speech model... 13 / 39 MB
+2026-12-22T13:52:09.7513381Z [ 34%] Downloading English speech model... 13 / 39 MB
+2026-12-22T13:52:09.9920883Z [ 35%] Downloading English speech model... 14 / 39 MB
+2026-12-22T13:52:10.1603062Z [ 36%] Downloading English speech model... 14 / 39 MB
+2026-12-22T13:52:10.6362761Z [ 37%] Downloading English speech model... 14 / 39 MB
+2026-12-22T13:52:10.8724680Z [ 38%] Downloading English speech model... 15 / 39 MB
+2026-12-22T13:52:11.3512434Z [ 39%] Downloading English speech model... 15 / 39 MB
+2026-12-22T13:52:11.5207613Z [ 40%] Downloading English speech model... 15 / 39 MB
+2026-12-22T13:52:11.8394823Z [ 41%] Downloading English speech model... 16 / 39 MB
+2026-12-22T13:52:12.1325365Z [ 42%] Downloading English speech model... 16 / 39 MB
+2026-12-22T13:52:12.2844774Z [ 43%] Downloading English speech model... 17 / 39 MB
+2026-12-22T13:52:12.5574115Z [ 44%] Downloading English speech model... 17 / 39 MB
+2026-12-22T13:52:12.6860640Z [ 45%] Downloading English speech model... 17 / 39 MB
+2026-12-22T13:52:12.9869823Z [ 46%] Downloading English speech model... 18 / 39 MB
+2026-12-22T13:52:13.1466039Z [ 47%] Downloading English speech model... 18 / 39 MB
+2026-12-22T13:52:13.4677871Z [ 48%] Downloading English speech model... 19 / 39 MB
+2026-12-22T13:52:13.7932279Z [ 49%] Downloading English speech model... 19 / 39 MB
+2026-12-22T13:52:13.9742014Z [ 50%] Downloading English speech model... 19 / 39 MB
+2026-12-22T13:52:14.2926676Z [ 51%] Downloading English speech model... 20 / 39 MB
+2026-12-22T13:52:14.4697937Z [ 52%] Downloading English speech model... 20 / 39 MB
+2026-12-22T13:52:14.7337681Z [ 53%] Downloading English speech model... 21 / 39 MB
+2026-12-22T13:52:14.8133229Z [ 54%] Downloading English speech model... 21 / 39 MB
+2026-12-22T13:52:15.0232959Z [ 55%] Downloading English speech model... 21 / 39 MB
+2026-12-22T13:52:15.2352982Z [ 56%] Downloading English speech model... 22 / 39 MB
+2026-12-22T13:52:15.3429310Z [ 57%] Downloading English speech model... 22 / 39 MB
+2026-12-22T13:52:15.5126520Z [ 58%] Downloading English speech model... 23 / 39 MB
+2026-12-22T13:52:15.6069836Z [ 59%] Downloading English speech model... 23 / 39 MB
+2026-12-22T13:52:15.7860092Z [ 60%] Downloading English speech model... 23 / 39 MB
+2026-12-22T13:52:15.8813368Z [ 61%] Downloading English speech model... 24 / 39 MB
+2026-12-22T13:52:16.0777981Z [ 62%] Downloading English speech model... 24 / 39 MB
+2026-12-22T13:52:16.2207414Z [ 63%] Downloading English speech model... 25 / 39 MB
+2026-12-22T13:52:16.2929606Z [ 64%] Downloading English speech model... 25 / 39 MB
+2026-12-22T13:52:16.4317190Z [ 65%] Downloading English speech model... 25 / 39 MB
+2026-12-22T13:52:16.5072724Z [ 66%] Downloading English speech model... 26 / 39 MB
+2026-12-22T13:52:16.6866493Z [ 67%] Downloading English speech model... 26 / 39 MB
+2026-12-22T13:52:16.7746613Z [ 68%] Downloading English speech model... 26 / 39 MB
+2026-12-22T13:52:16.9109746Z [ 69%] Downloading English speech model... 27 / 39 MB
+2026-12-22T13:52:17.0413936Z [ 70%] Downloading English speech model... 27 / 39 MB
+2026-12-22T13:52:17.1142538Z [ 71%] Downloading English speech model... 28 / 39 MB
+2026-12-22T13:52:17.2435601Z [ 72%] Downloading English speech model... 28 / 39 MB
+2026-12-22T13:52:17.3065971Z [ 73%] Downloading English speech model... 28 / 39 MB
+2026-12-22T13:52:17.4329930Z [ 74%] Downloading English speech model... 29 / 39 MB
+2026-12-22T13:52:17.5256043Z [ 75%] Downloading English speech model... 29 / 39 MB
+2026-12-22T13:52:17.8151919Z [ 76%] Downloading English speech model... 30 / 39 MB
+2026-12-22T13:52:18.2197320Z [ 77%] Downloading English speech model... 30 / 39 MB
+2026-12-22T13:52:18.4456404Z [ 78%] Downloading English speech model... 30 / 39 MB
+2026-12-22T13:52:18.9394245Z [ 79%] Downloading English speech model... 31 / 39 MB
+2026-12-22T13:52:19.1680916Z [ 80%] Downloading English speech model... 31 / 39 MB
+2026-12-22T13:52:19.7323725Z [ 81%] Downloading English speech model... 32 / 39 MB
+2026-12-22T13:52:19.9627896Z [ 82%] Downloading English speech model... 32 / 39 MB
+2026-12-22T13:52:20.2470577Z [ 83%] Downloading English speech model... 32 / 39 MB
+2026-12-22T13:52:20.4137688Z [ 84%] Downloading English speech model... 33 / 39 MB
+2026-12-22T13:52:20.4977670Z [ 85%] Downloading English speech model... 33 / 39 MB
+2026-12-22T13:52:20.6493765Z [ 86%] Downloading English speech model... 34 / 39 MB
+2026-12-22T13:52:20.7231115Z [ 87%] Downloading English speech model... 34 / 39 MB
+2026-12-22T13:52:21.3006952Z [ 88%] Downloading English speech model... 34 / 39 MB
+2026-12-22T13:52:21.5722147Z [ 89%] Downloading English speech model... 35 / 39 MB
+2026-12-22T13:52:22.1165227Z [ 90%] Downloading English speech model... 35 / 39 MB
+2026-12-22T13:52:22.5026705Z [ 91%] Downloading English speech model... 36 / 39 MB
+2026-12-22T13:52:22.6985739Z [ 92%] Downloading English speech model... 36 / 39 MB
+2026-12-22T13:52:23.0762094Z [ 93%] Downloading English speech model... 36 / 39 MB
+2026-12-22T13:52:23.2291532Z [ 94%] Downloading English speech model... 37 / 39 MB
+2026-12-22T13:52:23.6711813Z [ 95%] Downloading English speech model... 37 / 39 MB
+2026-12-22T13:52:24.0521947Z [ 96%] Downloading English speech model... 37 / 39 MB
+2026-12-22T13:52:24.7393540Z [ 97%] Downloading English speech model... 38 / 39 MB
+2026-12-22T13:52:25.4377583Z [ 98%] Downloading English speech model... 38 / 39 MB
+2026-12-22T13:52:25.7805068Z [ 99%] Downloading English speech model... 39 / 39 MB
+2026-12-22T13:52:26.0992364Z [100%] Downloading English speech model... 39 / 39 MB
+2026-12-22T13:52:26.5634297Z Vosk model ready: D:\a\havoc\havoc\data\models\vosk-model-small-en-us-0.15
+2026-12-22T13:52:28.3413403Z   ok Deep Boom            1.11s   -18.0 dB  Ctrl+Alt+1
+2026-12-22T13:52:28.3414048Z   ok Coin Pickup          0.35s   -18.1 dB  Ctrl+Alt+2
+2026-12-22T13:52:28.3414517Z   ok Jump Blip            0.23s   -18.2 dB  Ctrl+Alt+3
+2026-12-22T13:52:28.3415111Z   ok Laser Zap            0.37s   -18.2 dB  Ctrl+Alt+4
+2026-12-22T13:52:28.3415511Z   ok Power Up             0.62s   -18.1 dB  Ctrl+Alt+5
+2026-12-22T13:52:28.3415967Z   ok Game Over            1.07s   -17.9 dB  Ctrl+Alt+6
+2026-12-22T13:52:28.3416341Z   ok Extra Life           0.65s   -18.1 dB  Ctrl+Alt+7
+2026-12-22T13:52:28.3416748Z   ok Air Horn             1.07s   -18.0 dB  Ctrl+Alt+8
+2026-12-22T13:52:28.3417189Z [Arcade Classics] generated 8 original sounds
+2026-12-22T13:52:28.3417596Z   ok Alarm Siren          1.43s   -18.0 dB  Alt+Shift+7
+2026-12-22T13:52:28.3418005Z   ok Fight Bell           1.51s   -18.0 dB  Alt+Shift+8
+2026-12-22T13:52:28.3418379Z   ok Sword Slash          0.34s   -18.0 dB  Alt+Shift+9
+2026-12-22T13:52:28.3418837Z   ok Shield Block         0.28s   -17.9 dB  Alt+Shift+0
+2026-12-22T13:52:28.3419506Z   ok Magic Charge         1.15s   -18.0 dB  Ctrl+Alt+F1
+2026-12-22T13:52:28.3419949Z   ok Explosion            0.95s   -17.9 dB  Ctrl+Alt+F2
+2026-12-22T13:52:28.3420360Z   ok Victory Fanfare      1.15s   -18.0 dB  Ctrl+Alt+F3
+2026-12-22T13:52:28.3420785Z   ok War Horn             1.72s   -17.9 dB  Ctrl+Alt+F4
+2026-12-22T13:52:28.3421186Z [Boss Battle] generated 8 original sounds
+2026-12-22T13:52:28.3421581Z   ok Boing                0.90s   -18.0 dB  Ctrl+Alt+Shift+F9
+2026-12-22T13:52:28.3422030Z   ok Slide Whistle Up     0.59s   -18.0 dB  Ctrl+Alt+Shift+F10
+2026-12-22T13:52:28.3422520Z   ok Slide Whistle Down   0.67s   -18.0 dB  Ctrl+Alt+Shift+F11
+2026-12-22T13:52:28.3422932Z   ok Bonk                 0.22s   -18.6 dB  Ctrl+Alt+Shift+F12
+2026-12-22T13:52:28.3423359Z   ok Cymbal Crash         1.33s   -18.5 dB  Alt+Shift+F1
+2026-12-22T13:52:28.3423787Z   ok Rimshot              0.85s   -18.7 dB  Alt+Shift+F2
+2026-12-22T13:52:28.3424209Z   ok Pop                  0.11s   -19.4 dB  Alt+Shift+F3
+2026-12-22T13:52:28.3424601Z   ok Cartoon Scream       1.32s   -18.0 dB  Alt+Shift+F4
+2026-12-22T13:52:28.3424978Z [Cartoon Chaos] generated 8 original sounds
+2026-12-22T13:52:28.3425426Z   ok Honk Horn            0.62s   -18.0 dB  Ctrl+Shift+U
+2026-12-22T13:52:28.3425797Z   ok Wah Wah              1.32s   -17.9 dB  Ctrl+Shift+V
+2026-12-22T13:52:28.3426206Z   ok Drum Fill            0.99s   -18.0 dB  Ctrl+Shift+W
+2026-12-22T13:52:28.3426591Z   ok Sub Drop             1.15s   -17.9 dB  Ctrl+Shift+X
+2026-12-22T13:52:28.3427035Z   ok Vinyl Scratch        0.41s   -18.3 dB  Ctrl+Shift+Y
+2026-12-22T13:52:28.3427508Z   ok Mystery Sting        1.36s   -18.0 dB  Ctrl+Shift+Z
+2026-12-22T13:52:28.3428001Z   ok Sad Brass            1.55s   -17.9 dB  Ctrl+Alt+Shift+A
+2026-12-22T13:52:28.3428560Z   ok Brainrot Alarm       1.19s   -18.0 dB  Ctrl+Alt+Shift+B
+2026-12-22T13:52:28.3428982Z [Internet Brainrot] generated 8 original sounds
+2026-12-22T13:52:28.3429246Z 
+2026-12-22T13:52:28.3429399Z Total: 32 original sounds in 4 packs.
+2026-12-22T13:52:29.3418402Z Wrote D:\a\havoc\havoc\assets\havoc.ico and D:\a\havoc\havoc\assets\havoc.png
+2026-12-22T13:52:29.3777853Z Data: 4 packs, 32 WAV files
+2026-12-22T13:52:37.8246283Z ........................................................................ [ 13%]
+2026-12-22T13:52:40.3564495Z ........................................................................ [ 26%]
+2026-12-22T13:52:47.1673665Z ........................................................................ [ 40%]
+2026-12-22T13:52:47.2170062Z ........................................................................ [ 53%]
+2026-12-22T13:52:48.2932232Z ..................................................F..................... [ 67%]
+2026-12-22T13:52:48.5866944Z ........................................................................ [ 80%]
+2026-12-22T13:52:48.7988766Z ..........................................s............................. [ 94%]
+2026-12-22T13:52:51.0836827Z ..............................                                           [100%]
+2026-12-22T13:52:51.0837960Z ================================== FAILURES ===================================
+2026-12-22T13:52:51.0838521Z ______ TestSettingsAndLiveSwitch.test_live_window_retranslation_and_rtl _______
+2026-12-22T13:52:51.0838857Z 
+2026-12-22T13:52:51.0839069Z self = <test_i18n.TestSettingsAndLiveSwitch object at 0x000002AF1E423AD0>
+2026-12-22T13:52:51.0839644Z window = <havoc.gui.main_window.MainWindow(0x2af3a7f99c0) at 0x000002AF39B93D80>
+2026-12-22T13:52:51.0840136Z ctx = <havoc.context.HavocContext object at 0x000002AF39B67A40>
+2026-12-22T13:52:51.0840660Z fake_hotkeys = <conftest.FakeHotkeyBackend object at 0x000002AF39B677A0>
+2026-12-22T13:52:51.0841206Z qapp = <PySide6.QtWidgets.QApplication(0x2af1dc49190) at 0x000002AF1E4BC900>
+2026-12-22T13:52:51.0841537Z 
+2026-12-22T13:52:51.0841834Z     def test_live_window_retranslation_and_rtl(self, window, ctx, fake_hotkeys, qapp):
+2026-12-22T13:52:51.0843275Z         from PySide6.QtCore import Qt
+2026-12-22T13:52:51.0843601Z     
+2026-12-22T13:52:51.0843926Z         from havoc.config import Settings
+2026-12-22T13:52:51.0844315Z     
+2026-12-22T13:52:51.0844609Z         set_language("en")
+2026-12-22T13:52:51.0844926Z         qapp.processEvents()
+2026-12-22T13:52:51.0845575Z         assert window.windowTitle() == "Havoc � Live Meme Soundboard"
+2026-12-22T13:52:51.0846084Z         s = Settings.from_dict(ctx.settings.to_dict())
+2026-12-22T13:52:51.0846462Z         s.ui_language = "ar"
+2026-12-22T13:52:51.0846795Z         ctx.apply_settings(s)
+2026-12-22T13:52:51.0847127Z         qapp.processEvents()
+2026-12-22T13:52:51.0847491Z         assert get_language() == "ar"
+2026-12-22T13:52:51.0847874Z >       assert qapp.layoutDirection() == Qt.RightToLeft
+2026-12-22T13:52:51.0848763Z E       AssertionError: assert <LayoutDirection.LeftToRight: 0> == <LayoutDirection.RightToLeft: 1>
+2026-12-22T13:52:51.0849601Z E        +  where <LayoutDirection.LeftToRight: 0> = <built-in method layoutDirection of Shiboken.ObjectType object at 0x000002AF1D25D970>()
+2026-12-22T13:52:51.0850621Z E        +    where <built-in method layoutDirection of Shiboken.ObjectType object at 0x000002AF1D25D970> = <PySide6.QtWidgets.QApplication(0x2af1dc49190) at 0x000002AF1E4BC900>.layoutDirection
+2026-12-22T13:52:51.0851668Z E        +  and   <LayoutDirection.RightToLeft: 1> = <class 'PySide6.QtCore.Qt'>.RightToLeft
+2026-12-22T13:52:51.0852047Z 
+2026-12-22T13:52:51.0852202Z tests\test_i18n.py:323: AssertionError
+2026-12-22T13:52:51.0852557Z =========================== short test summary info ===========================
+2026-12-22T13:52:51.0853149Z SKIPPED [1] tests\test_sd_io.py:348: PortAudio default device could not be opened: No audio output device was found.
+2026-12-22T13:52:51.0854183Z FAILED tests/test_i18n.py::TestSettingsAndLiveSwitch::test_live_window_retranslation_and_rtl - AssertionError: assert <LayoutDirection.LeftToRight: 0> == <LayoutDirection.RightToLeft: 1>
+2026-12-22T13:52:51.0855236Z  +  where <LayoutDirection.LeftToRight: 0> = <built-in method layoutDirection of Shiboken.ObjectType object at 0x000002AF1D25D970>()
+2026-12-22T13:52:51.0856413Z  +    where <built-in method layoutDirection of Shiboken.ObjectType object at 0x000002AF1D25D970> = <PySide6.QtWidgets.QApplication(0x2af1dc49190) at 0x000002AF1E4BC900>.layoutDirection
+2026-12-22T13:52:51.0857268Z  +  and   <LayoutDirection.RightToLeft: 1> = <class 'PySide6.QtCore.Qt'>.RightToLeft
+2026-12-22T13:52:51.0857801Z 1 failed, 532 passed, 1 skipped in 18.42s
+2026-12-22T13:52:51.5104562Z [31;1mException: [0mD:\a\havoc\havoc\scripts\build_release.ps1:15[0m
+2026-12-22T13:52:51.5106249Z [31;1m[0m[36;1mLine |[0m
+2026-12-22T13:52:51.5108284Z [31;1m[0m[36;1m[36;1m  15 | [0m … EXITCODE -ne 0) { [36;1mthrow "$What failed with exit code $LASTEXITCODE"[0m }[0m
+2026-12-22T13:52:51.5109376Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-22T13:52:51.5110384Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mpytest failed with exit code 1[0m
+2026-12-22T13:52:51.5454951Z ##[error]Process completed with exit code 1.
+2026-12-22T13:52:51.5735847Z Post job cleanup.
+2026-12-22T13:52:51.7502726Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-22T13:52:51.7836783Z git version 2.56.1.windows.2
+2026-12-22T13:52:51.7907411Z Temporarily overriding HOME='D:\a\_temp\ce6885ec-9d87-4fba-abad-6d7271234205' before making global git config changes
+2026-12-22T13:52:51.7908605Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-22T13:52:51.7917668Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\havoc\havoc
+2026-12-22T13:52:51.8292473Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-22T13:52:51.8654574Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-22T13:52:52.4251843Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-22T13:52:52.4570339Z http.https://github.com/.extraheader
+2026-12-22T13:52:52.4614043Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-22T13:52:52.4989556Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-22T13:52:53.0460926Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-22T13:52:53.0842066Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-22T13:52:53.6409218Z Cleaning up orphan processes
+2026-12-22T13:52:53.6838513Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
