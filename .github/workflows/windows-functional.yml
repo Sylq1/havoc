@@ -21,11 +21,31 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Run Windows language behaviour check
         shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
-          python .github/functional_check.py --data-dir "${{ runner.temp }}\havoc-functional" --output functional-check\windows-check.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git config user.name "Sylq1"
-          git config user.email "Sylq1@users.noreply.github.com"
-          git add -f functional-check
-          git commit -m "Add Windows language behaviour check evidence"
-          git push origin HEAD:refs/heads/functional-check --force
+          $out = "functional-check\windows-check.txt"
+          New-Item -ItemType Directory -Force functional-check | Out-Null
+          $console = Join-Path $env:RUNNER_TEMP "functional-console.txt"
+          python .github/functional_check.py --data-dir "${{ runner.temp }}\havoc-functional" --output $out *> $console
+          $code = $LASTEXITCODE
+          $consoleText = if (Test-Path $console) { Get-Content -Raw -Encoding UTF8 $console } else { '' }
+          if (-not (Test-Path $out) -or (Get-Item $out).Length -eq 0) {
+            "Windows language behaviour check (GitHub windows-latest)`ndriver_exit_code=$code`n$consoleText" | Set-Content -Encoding UTF8 $out
+          } else {
+            Add-Content -Encoding UTF8 $out ""
+            Add-Content -Encoding UTF8 $out "driver_exit_code=$code"
+            if ($consoleText) { Add-Content -Encoding UTF8 $out "--- console output ---"; Add-Content -Encoding UTF8 $out $consoleText }
+          }
+          exit $code
+      - name: Save evidence branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "functional-check\windows-check.txt") {
+            git config user.name "Sylq1"
+            git config user.email "Sylq1@users.noreply.github.com"
+            git add -f functional-check
+            git commit -m "Add Windows language behaviour check evidence"
+            git push origin HEAD:refs/heads/functional-check --force
+          }
