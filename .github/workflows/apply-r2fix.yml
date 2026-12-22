@@ -14,14 +14,14 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat .github/fixr2a.b64 .github/fixr2b.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
+          cat .github/fixr3.b64 | tr -d '\r\n' | base64 -d > /tmp/fix.xz
           mkdir -p /tmp/fix
           xz -dc /tmp/fix.xz > /tmp/fix/fix.patch
           git apply --check /tmp/fix/fix.patch
           git apply /tmp/fix/fix.patch
-          git rm .github/fixr2a.b64 .github/fixr2b.b64
+          git rm .github/fixr3.b64
           git config user.name "Sylq1"
           git config user.email "Sylq1@users.noreply.github.com"
           git add -A
-          git commit -m "Fix wrapped-label inflation, settings layout, sidebar labels and translations"
+          git commit -m "Fix RTL spinboxes, dashboard table and visible translations"
           git push origin HEAD:main
