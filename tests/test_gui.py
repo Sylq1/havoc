@@ -211,8 +211,9 @@ class TestSoundboardPage:
         scream_card = page.grid._cards["scream"]
         assert scream_card._sound.scream is True
         assert "scream" in scream_card.trigger_label.text()  # flagged in the trigger line
-        # The trigger line is elided in narrow offscreen layouts, so check the flag prefix.
-        assert "final" in page.grid._cards["bruh"].trigger_label.text()
+        # The trigger line is elided in narrow layouts ("fina…" on Windows fonts), so
+        # check the visible flag prefix instead of the complete words.
+        assert "fina" in page.grid._cards["bruh"].trigger_label.text()
         assert page.grid._cards["bruh"]._sound.trigger_on_partial is False
         assert page.empty_label.isHidden()
         assert page.pack_combo.currentData() == "test-pack"
