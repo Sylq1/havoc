@@ -59,18 +59,28 @@ def appdata_dir(env: dict | None = None) -> Path:
 def is_dir_writable(path: Path) -> bool:
     """Return True when *path* exists (or can be created) and accepts a file."""
     path = Path(path)
+    created = not path.exists()
+    probe: str | None = None
     try:
-        created = not path.exists()
         path.mkdir(parents=True, exist_ok=True)
         fd, probe = tempfile.mkstemp(prefix=".havoc_write_test_", dir=str(path))
         os.close(fd)
         os.unlink(probe)
+        probe = None
         return True
     except OSError:
-        return False
-    finally:
+        if probe:
+            try:
+                os.unlink(probe)
+            except OSError:
+                pass
         # Never remove a directory that already existed before the check.
-        pass
+        if created and path.is_dir():
+            try:
+                path.rmdir()
+            except OSError:
+                pass
+        return False
 
 
 @dataclass
@@ -161,12 +171,32 @@ class BootstrapReport:
     copied_packs: list[str] = field(default_factory=list)
     copied_model: bool = False
     messages: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
 
 def _has_any_pack(packs_dir: Path) -> bool:
     if not packs_dir.is_dir():
         return False
     return any(p.is_dir() and (p / "pack.json").is_file() for p in packs_dir.iterdir())
+
+
+def _has_model(model_dir: Path) -> bool:
+    if not model_dir.is_dir():
+        return False
+    return (model_dir / "conf").is_dir() or (model_dir / "am").is_dir() or (model_dir / "model.conf").is_file()
+
+
+def _copy_dir_atomic(src: Path, dest: Path, tmp_parent: Path) -> None:
+    """Copy *src* into *dest* through a temp folder, so a failed copy leaves no partial data."""
+    staged_root = Path(tempfile.mkdtemp(prefix=".havoc_copy_", dir=str(tmp_parent)))
+    try:
+        staged = staged_root / dest.name
+        shutil.copytree(src, staged)
+        if dest.exists():
+            raise OSError(f"{dest.name} already exists")
+        os.replace(staged, dest)
+    finally:
+        shutil.rmtree(staged_root, ignore_errors=True)
 
 
 def bootstrap_data_dir(
@@ -195,9 +225,18 @@ def bootstrap_data_dir(
     src_packs = bundled_packs_dir(bundle)
     if copy_packs and src_packs.is_dir() and not _has_any_pack(packs_dir):
         for pack in sorted(src_packs.iterdir()):
-            if pack.is_dir() and (pack / "pack.json").is_file():
-                shutil.copytree(pack, packs_dir / pack.name)
-                report.copied_packs.append(pack.name)
+            if not (pack.is_dir() and (pack / "pack.json").is_file()):
+                continue
+            try:
+                _copy_dir_atomic(pack, packs_dir / pack.name, packs_dir)
+            except OSError as exc:
+                # A full disk or permission problem must not stop the whole
+                # first start; keep the other packs and tell the user later.
+                message = f"Could not copy default sound pack '{pack.name}': {exc}"
+                report.errors.append(message)
+                report.messages.append(message)
+                continue
+            report.copied_packs.append(pack.name)
         if report.copied_packs:
             report.messages.append(
                 f"Installed {len(report.copied_packs)} default sound packs."
@@ -205,11 +244,16 @@ def bootstrap_data_dir(
 
     model_dir = data_dir / "models" / "vosk-model-small-en-us-0.15"
     src_model = bundled_model_dir(bundle)
-    if copy_model and not model_dir.is_dir() and src_model.is_dir():
+    if copy_model and src_model.is_dir() and not _has_model(model_dir):
         try:
-            shutil.copytree(src_model, model_dir)
+            if model_dir.exists():
+                # Clean up an incomplete folder left by an earlier failed copy.
+                shutil.rmtree(model_dir)
+            _copy_dir_atomic(src_model, model_dir, data_dir / "models")
             report.copied_model = True
             report.messages.append("Installed the bundled Vosk English speech model.")
         except OSError as exc:  # pragma: no cover - disk errors
-            report.messages.append(f"Could not copy the Vosk model: {exc}")
+            message = f"Could not copy the Vosk model: {exc}"
+            report.errors.append(message)
+            report.messages.append(message)
     return report

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -95,7 +96,7 @@ class Settings:
                     value = value if isinstance(value, dict) else {}
                 elif isinstance(default, str):
                     value = "" if value is None else str(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             setattr(out, f.name, value)
         out.clamp()
@@ -132,7 +133,15 @@ class Settings:
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, value))
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return float(lo)
+    if math.isnan(number) or number == -math.inf:
+        return float(lo)
+    if number == math.inf:
+        return float(hi)
+    return max(float(lo), min(float(hi), number))
 
 
 def settings_path(data_dir: Path) -> Path:
@@ -147,7 +156,7 @@ def load_settings(data_dir: Path) -> Settings:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return Settings.from_dict(raw)
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
         try:
             backup = path.with_suffix(".json.corrupt")
             shutil.copyfile(path, backup)
