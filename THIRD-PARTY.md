@@ -1,9 +1,11 @@
 # Third-party notices and legal research
 
-Havoc's own source code, documentation and the generated default sound library are
-licensed under the **MIT License** (see [LICENSE](LICENSE)). This file lists every
-third-party component Havoc uses, the licenses that apply, and the research behind the
-legal choices for the sound library and VB-Cable.
+Havoc's own source code, documentation and default sound library are licensed under the
+**MIT License** (see [LICENSE](LICENSE)). All 32 default sounds are owner-supplied
+original MP3s provided by the app owner (Dirk) for Havoc with his permission; they ship
+byte-for-byte (native sample rate/channels) and contain no third-party material. This
+file lists every third-party component Havoc uses, the licenses that apply, and the
+research behind the legal choices for the sound library and VB-Cable.
 
 > This document is technical compliance information, not legal advice. License texts are
 > collected in [`licenses/`](licenses/).
@@ -19,7 +21,7 @@ Havoc runs on Python and bundles the following components in the Windows build
 | **Qt 6 / PySide6 / Shiboken6** | Desktop GUI | **LGPL-3.0** (also offered under GPL-2.0/GPL-3.0 or a Qt commercial license) | Copyright © The Qt Company Ltd. and other contributors | https://doc.qt.io/qtforpython-6/ · https://www.qt.io/faq/qt-open-source-licensing |
 | **Vosk** (`vosk` 0.3.45) | Offline speech recognition | Apache-2.0 | Copyright © Alpha Cephei Inc. | https://github.com/alphacep/vosk-api |
 | **Vosk model** `vosk-model-small-en-us-0.15` (downloaded separately, embedded in the EXE when present) | English speech recognition | Apache-2.0 | Copyright © 2020 Alpha Cephei Inc. | https://alphacephei.com/vosk/models |
-| NumPy | Audio buffers, synthesis of the default sounds | BSD-3-Clause | Copyright © 2005-2025 NumPy Developers | https://numpy.org/doc/stable/license.html |
+| NumPy | Audio buffers, resampling and DSP | BSD-3-Clause | Copyright © 2005-2025 NumPy Developers | https://numpy.org/doc/stable/license.html |
 | SciPy | Resampling, filters, DSP | BSD-3-Clause | Copyright © 2001-2002 Enthought, Inc.; 2003-, SciPy Developers | https://scipy.org/ |
 | sounddevice (with PortAudio) | Microphone / speaker streams | MIT (PortAudio: MIT-style) | Copyright © 2015-2024 Matthias Geier; PortAudio © 1999-2006 Ross Bencina, Phil Burk and others | https://github.com/spatialaudio/python-sounddevice |
 | soundfile (with libsndfile) | Reading and writing WAV/MP3/OGG/FLAC | BSD-3-Clause (libsndfile: LGPL-2.1) | Copyright © 2013 Bastian Bechtold; libsndfile © Erik de Castro Lopo | https://github.com/bastibe/python-soundfile |
@@ -139,9 +141,12 @@ MyInstants entries (`scripts/catalog.py`), a bulk downloader
 - The MyInstants catalogue, bulk downloader and in-app MyInstants browser were **removed**.
   Havoc no longer contacts myinstants.com.
 - The default library is now **32 original sounds in 4 packs** (Arcade Classics, Boss
-  Battle, Cartoon Chaos, Internet Brainrot), synthesised from scratch by
-  `scripts/generate_default_sounds.py` with NumPy/SciPy. They contain no third-party
-  samples or melodies and are released under Havoc's MIT license.
+  Battle, Cartoon Chaos, Internet Brainrot), supplied by the app owner (Dirk) and
+  included with his permission. The originals are stored in `data/owner_sounds/<id>.mp3`
+  and every pack file is a byte-for-byte copy of that original MP3 (native sample
+  rate/channels; no WAVs). They contain no third-party samples or melodies. The legacy
+  NumPy/SciPy synthesis recipes stay in `scripts/generate_default_sounds.py` as
+  MIT-licensed history but are no longer used for the packs.
 - The free edition ships only these 32 original sounds in 4 built-in packs. Importing
   your own audio files and creating or sharing custom packs moved out of the free edition
   in v1.1.0 and are planned for the separate Havoc Pro edition. Havoc never downloads
@@ -171,7 +176,7 @@ MyInstants entries (`scripts/catalog.py`), a bulk downloader
 | Part | License |
 | --- | --- |
 | Havoc source code, docs, scripts | MIT |
-| Original generated default sounds | MIT |
+| Owner-supplied default sounds (32 original MP3s, included with permission) | Provided for Havoc by the app owner; shipped byte-for-byte (no third-party material) |
 | Qt 6 / PySide6 / Shiboken6 | LGPL-3.0 (or GPL / commercial) |
 | Vosk library and small English model | Apache-2.0 |
 | NumPy, SciPy, soundfile | BSD-3-Clause |

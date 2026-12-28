@@ -1,10 +1,10 @@
 # Windows CI script for Havoc (called by .github/workflows/build-release.yml).
 #
-# Generates the original MIT default sound packs, downloads the Vosk model,
+# Copies the 32 owner-supplied original MP3s into the default packs (0 WAVs), downloads the Vosk model,
 # runs the tests, builds Havoc.exe and the Inno Setup installer, smoke-tests
 # both, tests the silent install/uninstall, creates the portable ZIP and the
 # license bundle, and publishes every asset when run for a v* tag.
-# See THIRD-PARTY.md: the default sounds are original; VB-Cable is never bundled.
+# See THIRD-PARTY.md: the default sounds are owner-supplied originals copied byte-for-byte; VB-Cable is never bundled.
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot\..
@@ -29,9 +29,11 @@ Invoke-Checked "make_icon.py" { python scripts/make_icon.py }
 
 $packs = @(Get-ChildItem data/packs -Directory | Where-Object { Test-Path (Join-Path $_.FullName "pack.json") })
 $wavs = @(Get-ChildItem data/packs -Recurse -Filter *.wav)
-Write-Host "Data: $($packs.Count) packs, $($wavs.Count) WAV files"
+$mp3s = @(Get-ChildItem data/packs -Recurse -Filter *.mp3)
+Write-Host "Data: $($packs.Count) packs, $($wavs.Count) WAV + $($mp3s.Count) MP3 files"
 if ($packs.Count -ne 4) { throw "Expected 4 default packs, found $($packs.Count)" }
-if ($wavs.Count -ne 32) { throw "Expected 32 default WAV files, found $($wavs.Count)" }
+if ($wavs.Count -ne 0) { throw "Expected no default WAV files, found $($wavs.Count)" }
+if ($mp3s.Count -ne 32) { throw "Expected 32 owner-supplied default MP3 files, found $($mp3s.Count)" }
 if (-not (Test-Path data/models/vosk-model-small-en-us-0.15/conf/model.conf)) { throw "The Vosk model is missing" }
 if (-not (Test-Path assets/havoc.ico)) { throw "assets/havoc.ico is missing" }
 
@@ -78,8 +80,9 @@ foreach ($rel in $required) {
     if (-not (Test-Path (Join-Path $app $rel))) { throw "Installed file missing: $rel" }
 }
 $installedWavs = @(Get-ChildItem (Join-Path $app "packs") -Recurse -Filter *.wav)
-Write-Host "Installed WAV files: $($installedWavs.Count)"
-if ($installedWavs.Count -ne 32) { throw "Expected 32 installed WAV files, found $($installedWavs.Count)" }
+$installedMp3s = @(Get-ChildItem (Join-Path $app "packs") -Recurse -Filter *.mp3)
+Write-Host "Installed sound files: $($installedWavs.Count) WAV + $($installedMp3s.Count) MP3"
+if ($installedWavs.Count -ne 0 -or $installedMp3s.Count -ne 32) { throw "Expected 32 installed MP3 sound files and no WAVs, found $($installedWavs.Count) WAV + $($installedMp3s.Count) MP3" }
 
 $shortcut = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\Havoc\Havoc.lnk"
 if (-not (Test-Path $shortcut)) { throw "The Start Menu shortcut is missing: $shortcut" }
@@ -128,7 +131,7 @@ if ($env:GITHUB_REF -like "refs/tags/v*") {
     foreach ($f in $files) { if (-not (Test-Path $f)) { throw "Release asset missing: $f" } }
     gh release view $tag 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        $notes = "Havoc $version for Windows 10/11 (64-bit) - free edition.`n`nDownload Havoc-Setup-$version.exe and follow the wizard. The installer puts Havoc in C:\Program Files\Havoc, includes the 4 original sound packs (32 sounds, MIT) and the Vosk speech model, offers to install VB-Cable from vb-audio.com when it is missing (donationware by VB-Audio, www.vb-cable.com - not bundled), and can start Havoc right away.`n`nThis release is the slimmer free edition: the 32 built-in sounds in 4 packs stay, with editable hotkeys, volume trim, cooldown and on/off per sound. Your own sounds, custom packs, a trigger editor and advanced tuning are planned for the separate Havoc Pro edition. See README.md and CHANGELOG.md for details.`n`nLicenses: MIT for Havoc and the generated sounds; notices and license texts are in THIRD-PARTY.md and havoc-licenses.zip."
+        $notes = "Havoc $version for Windows 10/11 (64-bit) - free edition.`n`nDownload Havoc-Setup-$version.exe and follow the wizard. The installer puts Havoc in C:\Program Files\Havoc, includes the 4 original sound packs (32 owner-supplied original MP3s) and the Vosk speech model, offers to install VB-Cable from vb-audio.com when it is missing (donationware by VB-Audio, www.vb-cable.com - not bundled), and can start Havoc right away.`n`nThis release is the slimmer free edition: the 32 built-in sounds in 4 packs stay, with editable hotkeys, volume trim, cooldown and on/off per sound. Your own sounds, custom packs, a trigger editor and advanced tuning are planned for the separate Havoc Pro edition. See README.md and CHANGELOG.md for details.`n`nLicenses: MIT for Havoc; the 32 default sounds are owner-supplied original MP3s included with permission; notices and license texts are in THIRD-PARTY.md and havoc-licenses.zip. Sound-fidelity fix: all 32 pack MP3s are byte-for-byte originals (no re-encode), playback keeps the original waveform up to one linear volume gain, and tests/test_playback_fidelity.py guards it."
         gh release create $tag --title "Havoc $version" --notes $notes --latest
         if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
     }

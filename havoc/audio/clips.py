@@ -8,7 +8,16 @@ from pathlib import Path
 import numpy as np
 
 from ..i18n import tr
-from ..normalization import AudioFormatError, decode_file, gated_rms_db, peak_db, resample_to, to_stereo, TARGET_SR
+from ..normalization import (
+    AudioFormatError,
+    TARGET_SR,
+    decode_file,
+    gated_rms_db,
+    normalize_for_playback,
+    peak_db,
+    resample_to,
+    to_stereo,
+)
 from .mixer import SoundClip
 
 
@@ -44,6 +53,10 @@ class ClipCache:
         x = to_stereo(data)
         if sr != TARGET_SR:
             x = resample_to(x, sr, TARGET_SR)
+        # Full-quality playback: the decoded original is only resampled (when
+        # needed) and scaled by ONE linear gain. No trimming, fading, soft
+        # limiting or re-encoding happens here.
+        x = normalize_for_playback(x, TARGET_SR)
         x = np.ascontiguousarray(x, dtype=np.float32)
         clip = SoundClip(
             id=sound_id,

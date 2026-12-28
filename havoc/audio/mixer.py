@@ -97,20 +97,20 @@ def compute_volume_gain_db(
 
 
 def soft_limit(samples: np.ndarray, ceiling: float) -> np.ndarray:
-    """Transparent soft-knee limiter: output never exceeds +/- ceiling."""
+    """Transparent output ceiling: scale the block linearly when it exceeds +/- ceiling.
+
+    No tanh or other waveshaping is used: below the ceiling the samples pass
+    through bit-exact, and above it the whole block is multiplied by one
+    constant factor so relative levels and waveforms stay intact.
+    """
     ceiling = float(ceiling)
-    if ceiling <= 0:
-        return np.zeros_like(samples)
-    knee = ceiling * 0.8
-    span = ceiling - knee
     x = np.asarray(samples, dtype=np.float32)
-    mag = np.abs(x)
-    over = mag > knee
-    if not np.any(over):
+    if ceiling <= 0:
+        return np.zeros_like(x)
+    peak = float(np.max(np.abs(x))) if x.size else 0.0
+    if peak <= ceiling or peak <= 0.0:
         return x
-    y = x.copy()
-    y[over] = np.sign(x[over]) * (knee + span * np.tanh((mag[over] - knee) / span))
-    return y
+    return (x * np.float32(ceiling / peak)).astype(np.float32, copy=False)
 
 
 @dataclass

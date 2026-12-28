@@ -97,3 +97,39 @@ repository instead.
   `havoc-licenses.zip`, `havoc-data-packs.zip`, `havoc-icons.zip`,
   `vosk-model-small-en-us-0.15.zip`. MIT, no Pro code, no Stripe or private-repo
   references.
+
+## 2026-12-28 — Klankkwaliteit: 32 eigen MP3's weer op volle kwaliteit
+
+- **Brain:** `C:\Users\Yesse\Documents\AI knowledge\AI knowledge\Dirk\Index.md`
+  en de Havoc-notities zijn vanuit de cloud-VM nog steeds niet bereikbaar; deze
+  notitie staat daarom in `docs/BRAIN_APPEND.md`.
+- **Oorzaak (met cijfers):** niet Vosk (16 kHz alleen voice) en niet de
+  decoder/mixer. `scripts/generate_default_sounds.py` decodeerde elk origineel,
+  resamplede naar 48 kHz, trimde stilte, verwijderde DC, normaliseerde met een
+  soft-knee limiter, zette 6 ms fades en her-encodeerde met libsndfile MP3
+  (`compression_level=0.3`). Daardoor was **0 van 32** pack-MP3's byte-identiek
+  aan Dirks origineel, hadden **18 van 32** een lagere bitrate, waren **6 van
+  32** soft-limited, waren hoorbare tails afgekapt (`slide-up` 5,305 s →
+  1,510 s; `shield-block` 0,837 s → 0,300 s) en zakte de uitgelijnde SNR tot
+  **14,5 dB** (`cymbal-crash`). De oude publieke packs waren 32 gesynthetiseerde
+  48 kHz stereo WAV's; de originelen zijn 32 MP3's in 22,05/24/32/44,1/48 kHz
+  (30 stereo, 2 mono; 2.716.656 bytes).
+- **Fix:** de 32 originelen staan nu in `data/owner_sounds/` (met toestemming
+  van de app-eigenaar) en `process_owner_sound()` kopieert ze byte-voor-byte
+  (SHA-256 gecontroleerd) naar `data/packs`; alleen metadata wordt gemeten.
+  `ClipCache.load` decodeert op native rate, resamplet alleen indien nodig naar
+  48 kHz, mono → stereo en past **één lineaire gain** toe
+  (`normalize_for_playback`: -18 dBFS RMS, piek ≤ -1 dBFS). Geen trim, fade,
+  DC-verwijdering, limiter of her-encode. `soft_limit` in de mixer is lineaire
+  blokschaling i.p.v. tanh; Vosk houdt zijn eigen 16 kHz voice-downmix.
+  **Geen UI-wijzigingen.**
+- **Tests:** nieuw `tests/test_playback_fidelity.py` bewijst voor alle 32 sounds
+  dat de afgespeelde data gelijk is aan het gedecodeerde origineel (alleen
+  geresampled indien nodig) × één scalar gain, via `ClipCache`, mixer en
+  `AudioEngine`, en dat de Vosk 16 kHz-callback de output niet raakt.
+  `tests/test_default_library.py` test byte-identieke originelen, native
+  formaten en metadata; `tests/test_mixer.py` test lineaire ceiling. Publiek:
+  `compileall` OK; **596 passed, 3 skipped** (PortAudio 2×, Vosk-model 1×).
+- **Build:** publieke repo blijft MIT (met bronvermelding voor de 32
+  owner-supplied originelen in `LICENSE`/`THIRD-PARTY.md`); buildscripts en
+  smoke-test controleren 32 MP3 + 0 WAV. Geen versie-bump of tag deze ronde.

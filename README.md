@@ -25,8 +25,8 @@ sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
 at a matched volume. You can hear everything on your headphones with the monitor output.
 
-This is **Havoc Free 1.1.2**: 32 original sounds in 4 built-in packs, one active pack at a
-time, with editable hotkeys, volume trim, cooldown and on/off per sound, in **39 UI
+This is **Havoc Free 1.1.2**: 32 owner-supplied original sounds in 4 built-in packs, one
+active pack at a time, with editable hotkeys, volume trim, cooldown and on/off per sound, in **39 UI
 languages**. It runs **fully
 locally** and free of charge: Python + PySide6, `sounddevice` + NumPy + SciPy for audio,
 and Vosk (small English model) for offline speech recognition. No accounts, no cloud, no
@@ -60,14 +60,17 @@ telemetry.
 - **Low latency**: the engine processes 5 ms blocks. Voice pass-through is about 15 ms
   with the denoiser on (10 ms with it off), plus your audio devices' own latency.
 - **Volume matching**: measures your voice level at the moment of the trigger and scales
-  the sound to it, plus a per-sound volume trim you can edit in the sound editor. A soft
-  limiter at -1 dBFS stops clipping.
+  the sound to it, plus a per-sound volume trim you can edit in the sound editor. A
+  transparent output ceiling at -1 dBFS scales a block linearly when needed instead of
+  waveshaping it.
 - **Built-in playback rules**: every sound has a fixed overlap rule from its pack, a
   per-sound cooldown (editable) and there is a global cooldown of 0.35 s.
-- **32 original sounds in 4 packs**: *Arcade Classics*, *Boss Battle*, *Cartoon Chaos* and
-  *Internet Brainrot* (8 sounds each). Every sound is synthesised from scratch by
-  `scripts/generate_default_sounds.py` — no third-party clips, MIT licensed. **One pack is
-  active at a time**; switch packs in the Soundboard or on the Packs page.
+- **32 owner-supplied original sounds in 4 packs**: *Arcade Classics*, *Boss Battle*,
+  *Cartoon Chaos* and *Internet Brainrot* (8 sounds each). The app owner (Dirk) supplied
+  his own high-quality MP3s for Havoc with permission; every pack file is a byte-for-byte
+  copy of `data/owner_sounds/<id>.mp3` — no third-party clips, no WAV sounds, MIT
+  licensed. **One pack is active at a time**; switch packs in the Soundboard or on the
+  Packs page.
 - **Triggers**: each built-in sound has fixed English trigger words (shown read-only in
   the editor). Each pack has one sound with the scream / loudness trigger enabled. Both
   run with built-in presets. Hotkeys, clicks and the sound editor work in any language.
@@ -93,6 +96,27 @@ telemetry.
   choice in Settings, with right-to-left layout for Arabic and Hebrew, Windows font
   fallback for every script, and English fallback for missing translations. No region
   locks, no account, no internet needed at runtime.
+
+## Latest sound-fidelity update (after 1.1.2)
+
+Dirk's 32 original MP3s sounded bitcrushed/toy-like in the app. The cause was not the
+16 kHz Vosk path or the mixer: the generator decoded, resampled, trimmed, faded,
+soft-limited and re-encoded every original with libsndfile. None of the 32 shipped files
+was byte-identical to its original; 18 had a lower bitrate, 6 were soft-limited, audible
+tails were cut and aligned SNR fell to 14.5 dB (`cymbal-crash`).
+
+- **Fix:** `scripts/generate_default_sounds.py` now copies the owner MP3s from
+  `data/owner_sounds/` byte-for-byte (SHA-256 checked) and only measures metadata for
+  `pack.json`. Native sample rates (44.1/48 kHz plus 22.05/24/32 kHz files) and
+  mono/stereo are preserved; total size is 2,716,656 bytes. Playback in `ClipCache.load`
+  resamples to 48 kHz only when needed and applies ONE constant linear gain (RMS target
+  -18 dBFS, capped below -1 dBFS peak); the mixer output ceiling is linear block scaling
+  instead of tanh waveshaping. Vosk still receives only its own 16 kHz voice downmix.
+- **Tests:** new `tests/test_playback_fidelity.py` proves the played data equals the
+  decoded original (resampled only when needed) times one scalar gain for all 32 sounds
+  through `ClipCache`, the mixer and the engine, with the Vosk 16 kHz feed active.
+  `tests/test_default_library.py` checks byte-identical originals, native formats and
+  metadata. The UI is unchanged.
 
 ## Languages
 
@@ -170,7 +194,7 @@ Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简�
 > headphones to avoid feedback through your speakers.
 
 Each release also carries `Havoc-<version>-portable.zip`, `havoc-licenses.zip`,
-`havoc-data-packs.zip` (the 32 original sounds), `vosk-model-small-en-us-0.15.zip` and
+`havoc-data-packs.zip` (the 32 byte-identical original MP3s), `vosk-model-small-en-us-0.15.zip` and
 `havoc-icons.zip` for offline or manual installs.
 
 ## Run from source or build the EXE
@@ -179,7 +203,7 @@ Each release also carries `Havoc-<version>-portable.zip`, `havoc-licenses.zip`,
 
 Pushing a `v*` tag runs [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml)
 on `windows-latest`. It installs Python 3.12 and `requirements-dev.txt`, downloads the Vosk
-model, generates the 32 original default sounds, runs the test suite, builds `dist\Havoc.exe`
+model, copies the 32 original owner MP3s into the packs, runs the test suite, builds `dist\Havoc.exe`
 with PyInstaller, smoke-tests it (`scripts/smoke_test_exe.ps1`), builds
 `dist\installer\Havoc-Setup-<version>.exe` from `installer\havoc.iss`, installs it silently on
 the runner (including the VB-Cable download from vb-audio.com), checks the installed files,
@@ -192,7 +216,7 @@ release.
 
 **One-click build on Windows:** double-click **`build_exe.bat`**. It finds 64-bit Python
 3.10+, creates `.venv`, installs `requirements-dev.txt`, downloads the Vosk English model
-into `data\models`, checks the default packs (generating the 32 original sounds into
+into `data\models`, checks the default packs (copying the 32 original owner MP3s into
 `data\packs` when missing), runs the test suite, draws the app icon and builds
 **`dist\Havoc.exe`** with `havoc.spec` (one file, windowed, with icon).
 
@@ -259,7 +283,7 @@ py -3 -m venv .venv
 
 | Path | Content |
 | --- | --- |
-| `C:\Program Files\Havoc\packs\` | The 4 built-in packs with `pack.json` and `sounds\*.wav` |
+| `C:\Program Files\Havoc\packs\` | The 4 built-in packs with `pack.json` and `sounds\*.mp3` |
 | `C:\Program Files\Havoc\models\vosk-model-small-en-us-0.15\` | Vosk English model |
 | `C:\Program Files\Havoc\settings.json` | All settings, including remembered taken hotkeys |
 | `C:\Program Files\Havoc\logs\havoc.log` | Rotating log file |
@@ -277,7 +301,7 @@ automatically.
 
 - **4 original default packs** (`arcade-classics`, `boss-battle`, `cartoon-chaos`,
   `internet-brainrot`), 8 sounds each, 32 in total. Every pack has exactly one sound marked
-  as the scream sound. The sounds are generated by `scripts/generate_default_sounds.py`;
+  as the scream sound. The sounds are copied from `data/owner_sounds/` by `scripts/generate_default_sounds.py`;
   the files in `data/packs/` are rebuilt on demand and stay out of Git.
 - **One active pack at a time.** Pick it in the Soundboard selector or on the **Packs**
   page. The free edition keeps the four built-in packs read-only; custom packs, custom
@@ -312,8 +336,10 @@ automatically.
 
 ### Why are there no meme clips in the box?
 
-The default library is original and synthesised in code so that Havoc can ship a complete,
-fun app under one clean license (MIT). Meme sounds on sites such as MyInstants are
+The default library contains 32 original MP3s supplied by the app owner (Dirk) and
+included with his permission; `scripts/generate_default_sounds.py` copies them unchanged
+into `data/packs` (the old NumPy/SciPy synthesis recipes remain in that file as
+MIT-licensed history but are not used). Meme sounds on sites such as MyInstants are
 user-uploaded clips that often belong to movie studios, game companies or original
 creators, and their terms do not allow redistributing them in another app. The free
 edition ships only this original library; adding your own legally obtained sounds is part
@@ -423,15 +449,15 @@ havoc/
   packs.py             PackStore: load/save built-in packs, active pack selection
   triggers.py          text normalisation, trigger matcher, suggestions, scream detector
   hotkeys.py           hotkey parsing, key pool, Win32 RegisterHotKey backend, conflict memory
-  normalization.py     audio decoding, WAV output and loudness normalisation helpers
+  normalization.py     audio decoding, playback linear gain, WAV output and loudness helpers
   vosk_worker.py       offline speech thread, model download
   history.py           recent triggers log (replay/undo)
   controller.py        connects triggers/hotkeys/scream to the mixer
   context.py           central wiring of all services + event queue
   audio/
     dsp.py             high-pass, spectral denoiser, noise gate, downsampler, meters
-    mixer.py           sound playback, overlap rules, cooldowns, volume matching, limiter
-    clips.py           loads WAV files into SoundClip cache
+    mixer.py           sound playback, overlap rules, cooldowns, volume matching, linear ceiling
+    clips.py           loads original MP3/WAV files into SoundClip cache (linear playback gain)
     devices.py         audio device discovery, CABLE Input matching
     engine.py          AudioEngine (per-block logic) + VirtualAudioIO (tests/headless)
     sd_io.py           SoundDeviceIO: real microphone, primary and monitor streams
@@ -448,7 +474,7 @@ havoc/
     settings_page.py   audio devices, speech recognition, hotkeys, general
     tray.py            system tray icon and menu
 scripts/
-  generate_default_sounds.py  synthesises the 32 original default sounds into data/packs
+  generate_default_sounds.py  copies the 32 owner MP3s into data/packs (metadata only)
   download_model.py           downloads the Vosk English model (Apache-2.0)
   make_icon.py                generates assets/havoc.ico and assets/havoc.png
   make_showcase.py            renders README screenshots, banner, social preview and GIF
@@ -510,7 +536,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, coding guidelines and what not
 
 ## Credits and license
 
-- Havoc's code, docs and generated default sounds: **MIT** — see [LICENSE](LICENSE).
+- Havoc's code, docs and default sound library: **MIT** — see [LICENSE](LICENSE); the 32
+  default MP3s are owner-supplied originals included with permission (no third-party clips).
 - Built with [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/) (LGPL-3.0),
   [Vosk](https://alphacephei.com/vosk/) (Apache-2.0), [NumPy](https://numpy.org/),
   [SciPy](https://scipy.org/), [sounddevice](https://github.com/spatialaudio/python-sounddevice),

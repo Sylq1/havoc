@@ -1,7 +1,8 @@
-"""Audio decoding, WAV output and loudness normalisation helpers.
+"""Audio decoding, WAV output, loudness normalisation and playback gain helpers.
 
-Havoc's built-in sounds and the default library generator use these helpers to
-read pack WAV files and to keep every generated sound at a consistent loudness.
+Default pack sounds keep their original file format (the 32 owner-supplied
+MP3s); playback loads them at native rate/channels, resamples to 48 kHz only
+when needed and applies one transparent linear gain (`normalize_for_playback`).
 """
 
 from __future__ import annotations
@@ -171,6 +172,54 @@ def soft_ceiling(samples: np.ndarray, ceiling_db: float = PEAK_CEILING_DB, knee_
     y = x.copy()
     y[over] = np.sign(x[over]) * (knee + span * np.tanh((mag[over] - knee) / span))
     return y.astype(np.float32, copy=False)
+
+
+PLAYBACK_TARGET_RMS_DB = TARGET_RMS_DB
+PLAYBACK_PEAK_CEILING_DB = PEAK_CEILING_DB
+
+
+def playback_gain(
+    samples: np.ndarray,
+    sr: int = TARGET_SR,
+    target_rms_db: float = PLAYBACK_TARGET_RMS_DB,
+    ceiling_db: float = PLAYBACK_PEAK_CEILING_DB,
+) -> float:
+    """Return one constant linear gain for transparent playback volume matching.
+
+    The gain targets ``target_rms_db`` active RMS but is capped at the linear
+    level that keeps the decoded peak at ``ceiling_db``. It never waveshapes,
+    limits, trims, fades, resamples or re-encodes; the whole waveform is scaled
+    by the same factor (or left alone for silence).
+    """
+    x = np.asarray(samples, dtype=np.float64)
+    if x.size == 0:
+        return 1.0
+    active = gated_rms_db(x, sr)
+    if active <= -100.0:
+        return 1.0
+    gain = db_to_lin(target_rms_db - active)
+    peak = float(np.max(np.abs(x)))
+    if peak > 0.0:
+        cap = db_to_lin(ceiling_db) / peak
+        # Keep a tiny safety margin when the gain is peak-capped so float32
+        # rounding cannot push a sample 1 ULP above the ceiling.
+        if gain > cap * (1.0 - 1e-5):
+            gain = cap * (1.0 - 1e-6)
+    return float(gain)
+
+
+def normalize_for_playback(
+    samples: np.ndarray,
+    sr: int = TARGET_SR,
+    target_rms_db: float = PLAYBACK_TARGET_RMS_DB,
+    ceiling_db: float = PLAYBACK_PEAK_CEILING_DB,
+) -> np.ndarray:
+    """Apply only the single linear volume gain from :func:`playback_gain`."""
+    x = np.asarray(samples, dtype=np.float32)
+    if x.size == 0:
+        return x
+    gain = playback_gain(x, sr, target_rms_db=target_rms_db, ceiling_db=ceiling_db)
+    return (x * gain).astype(np.float32, copy=False)
 
 
 def normalize_loudness(

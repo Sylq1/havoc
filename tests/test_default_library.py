@@ -1,7 +1,8 @@
-"""Validate the generated original default library (packs, WAV format, loudness, hotkeys)."""
+"""Validate the generated default library (packs, original MP3s, metadata, hotkeys)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -10,35 +11,22 @@ import pytest
 import soundfile as sf
 
 from havoc.hotkeys import HOTKEY_POOL, canonical_hotkey, is_valid_hotkey
+from havoc.normalization import gated_rms_db, peak_db
 from havoc.packs import PackStore
-
-
-def peak_db(samples: np.ndarray) -> float:
-    x = np.asarray(samples, dtype=np.float64)
-    if x.size == 0:
-        return -120.0
-    return 20.0 * float(np.log10(max(float(np.max(np.abs(x))), 1e-12)))
-
-
-def gated_rms_db(samples: np.ndarray, sr: int = 48000) -> float:
-    x = np.asarray(samples, dtype=np.float64)
-    mono = np.mean(x, axis=1) if x.ndim == 2 else x
-    if mono.size == 0:
-        return -120.0
-    frame = max(1, int(sr * 0.02))
-    n_frames = mono.size // frame
-    if n_frames == 0:
-        return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(mono ** 2))), 1e-12)))
-    frames = mono[: n_frames * frame].reshape(n_frames, frame)
-    frame_rms = np.sqrt(np.mean(frames * frames, axis=1))
-    active = frame_rms > 10.0 ** (-45.0 / 20.0)
-    if not np.any(active):
-        return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(mono ** 2))), 1e-12)))
-    return 20.0 * float(np.log10(max(float(np.sqrt(np.mean(frame_rms[active] ** 2))), 1e-12)))
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKS_DIR = ROOT / "data" / "packs"
+OWNER_SOURCES_DIR = ROOT / "data" / "owner_sounds"
 EXPECTED_PACKS = {"arcade-classics", "boss-battle", "cartoon-chaos", "internet-brainrot"}
+OWNER_IDS = {
+    "deep-boom", "coin-pickup", "jump-blip", "laser-zap", "power-up", "game-over",
+    "extra-life", "sword-slash", "shield-block", "magic-charge", "explosion",
+    "victory-fanfare", "war-horn", "boing", "slide-up", "slide-down", "bonk",
+    "cymbal-crash", "pop", "cartoon-scream", "honk-horn", "wah-wah", "drum-fill",
+    "sub-drop", "vinyl-scratch", "mystery-sting", "sad-brass", "brainrot-alarm",
+    "air-horn", "alarm-siren", "fight-bell", "rimshot",
+}
+LEGACY_IDS = set()
 
 pytestmark = pytest.mark.skipif(
     not (PACKS_DIR / "arcade-classics" / "pack.json").is_file(),
@@ -62,7 +50,7 @@ class TestLibraryLayout:
         names = {p.name for p in packs.values()}
         assert {"Arcade Classics", "Boss Battle", "Cartoon Chaos", "Internet Brainrot"} <= names
 
-    def test_eight_original_sounds_per_pack(self, packs):
+    def test_eight_default_sounds_per_pack(self, packs):
         total = sum(len(p.sounds) for p in packs.values())
         assert total == 32
         for pid in EXPECTED_PACKS:
@@ -84,10 +72,11 @@ class TestSoundEntries:
             ids = [s.id for s in pack.sounds]
             assert len(ids) == len(set(ids)), pack.id
             for sound in pack.sounds:
-                assert sound.file == f"sounds/{sound.id}.wav", sound.id
+                assert sound.id in OWNER_IDS, sound.id
+                assert sound.file == f"sounds/{sound.id}.mp3", sound.id
                 path = store.sound_path(pack, sound)
                 assert path.is_file(), f"{pack.id}/{sound.id} missing"
-                assert path.stat().st_size > 2000
+                assert path.stat().st_size > 1000
                 assert sound.title.strip()
                 assert sound.enabled is True
                 assert sound.triggers, f"{sound.id} has no triggers"
@@ -147,40 +136,51 @@ class TestHotkeys:
 
 
 class TestAudioFiles:
-    def test_wav_format_48k_stereo_pcm16(self, packs, store):
+    def test_pack_files_are_byte_identical_owner_mp3s(self, packs, store):
         for pack in packs.values():
             for sound in pack.sounds:
-                info = sf.info(str(store.sound_path(pack, sound)))
-                assert info.samplerate == 48000, sound.id
-                assert info.channels == 2, sound.id
-                assert info.subtype == "PCM_16", sound.id
-                assert 0.05 <= info.duration <= 12.0, (sound.id, info.duration)
+                path = store.sound_path(pack, sound)
+                original = OWNER_SOURCES_DIR / f"{sound.id}.mp3"
+                assert path.is_file() and original.is_file(), sound.id
+                assert path.suffix == ".mp3", sound.id
+                assert hashlib.sha256(path.read_bytes()).digest() == hashlib.sha256(
+                    original.read_bytes()
+                ).digest(), f"{sound.id}.mp3 must be copied unchanged"
+                info = sf.info(str(path))
+                assert info.format == "MP3", sound.id
+                assert info.subtype == "MPEG_LAYER_III", sound.id
+                assert info.samplerate in {22050, 24000, 32000, 44100, 48000}, sound.id
+                assert info.channels in (1, 2), sound.id
+                assert 0.05 <= info.duration <= 15.0, (sound.id, info.duration)
 
-    def test_loudness_and_peak_within_target(self, packs, store):
+    def test_no_legacy_wavs_in_default_packs(self):
+        assert not [p for p in PACKS_DIR.rglob("*") if p.is_file() and p.suffix.lower() == ".wav"]
+
+    def test_metadata_matches_decoded_original(self, packs, store):
         for pack in packs.values():
             for sound in pack.sounds:
                 path = store.sound_path(pack, sound)
                 data, sr = sf.read(str(path), dtype="float32", always_2d=True)
                 active_rms = gated_rms_db(data, sr)
                 peak = peak_db(data)
-                assert -24.0 <= active_rms <= -15.5, (sound.id, active_rms)
-                assert peak <= -0.8, (sound.id, peak)
-                assert peak >= -20.0, (sound.id, peak)  # not absurdly quiet (bass-heavy sounds peak lower)
-                # Stored metadata matches the audio file.
-                assert abs(active_rms - sound.rms_db) < 1.2, (sound.id, active_rms, sound.rms_db)
-                assert abs(peak - sound.peak_db) < 0.8, (sound.id, peak, sound.peak_db)
-                assert abs(len(data) / sr - sound.duration_s) < 0.02
+                assert abs(active_rms - sound.rms_db) < 0.02, (sound.id, active_rms, sound.rms_db)
+                assert abs(peak - sound.peak_db) < 0.02, (sound.id, peak, sound.peak_db)
+                assert abs(len(data) / sr - sound.duration_s) < 0.005
+                # Original decoded data is kept exactly as-is.
+                original, orig_sr = sf.read(
+                    str(OWNER_SOURCES_DIR / f"{sound.id}.mp3"), dtype="float32", always_2d=True
+                )
+                assert sr == orig_sr, sound.id
+                np.testing.assert_array_equal(data, original, err_msg=sound.id)
 
-    def test_no_silent_or_clipped_files(self, packs, store):
+    def test_no_silent_files(self, packs, store):
         for pack in packs.values():
             for sound in pack.sounds:
                 data, _ = sf.read(str(store.sound_path(pack, sound)), dtype="float32", always_2d=True)
                 assert np.all(np.isfinite(data))
                 assert float(np.max(np.abs(data))) > 0.05, sound.id
-                # Combined level is real audio; some sources are hard-panned stereo
-                # (e.g. sonic-ring), so check the mono downmix, not each channel.
                 mono = data.mean(axis=1)
-                assert float(np.sqrt(np.mean(mono ** 2))) > 0.03, sound.id
+                assert float(np.sqrt(np.mean(mono ** 2))) > 0.02, sound.id
 
 
 class TestPackJsonOnDisk:
@@ -192,4 +192,5 @@ class TestPackJsonOnDisk:
             assert len(raw["sounds"]) == len(pack.sounds)
             for item, sound in zip(raw["sounds"], pack.sounds):
                 assert item["id"] == sound.id and item["hotkey"] == sound.hotkey
+                assert item["file"] == sound.file
                 assert item["triggers"] == sound.triggers

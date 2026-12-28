@@ -4,6 +4,38 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - 2026-12-28
+
+### Fixed — full-quality playback of the 32 original MP3s (no UI changes)
+
+- **Cause:** the 32 owner-supplied MP3s sounded bitcrushed/toy-like because
+  `scripts/generate_default_sounds.py` decoded each original, resampled it to
+  48 kHz, trimmed silence, removed DC, normalised RMS with a soft-knee limiter,
+  added 6 ms fades and re-encoded it with libsndfile (`compression_level=0.3`).
+  0 of 32 shipped pack files were byte-identical to the originals; 18 of 32 had
+  a lower bitrate, 6 were soft-limited, audible tails were cut (`slide-up`
+  5.305 s → 1.510 s; `shield-block` 0.837 s → 0.300 s) and aligned SNR fell to
+  14.5 dB (`cymbal-crash`). Playback decoding and the Vosk 16 kHz path were not
+  the cause: Vosk only receives the voice downmix, and the mixer was bit-exact
+  once it got the degraded pack files.
+- **Fix:** all 32 pack files are now byte-for-byte copies of the owner MP3s in
+  `data/owner_sounds/` (SHA-256 checked, 2,716,656 bytes total) with native
+  sample rates (44.1/48 kHz plus 22.05/24/32 kHz) and mono/stereo preserved.
+  `ClipCache.load` resamples to 48 kHz only when needed and applies ONE constant
+  linear gain (`normalize_for_playback`: -18 dBFS RMS target capped below
+  -1 dBFS peak); no trim, fade, DC removal, limiter or re-encode. The mixer
+  output ceiling is linear block scaling instead of tanh waveshaping; the Vosk
+  16 kHz feed remains voice-only.
+- **Tests:** new `tests/test_playback_fidelity.py` proves the played data equals
+  the decoded original (resampled only when needed) times one scalar gain for
+  all 32 sounds through `ClipCache`, mixer and engine, with the Vosk 16 kHz
+  callback active. `tests/test_default_library.py` checks byte-identical
+  originals, native formats and metadata.
+- **Build/docs:** `scripts/build_release.ps1`, `scripts/smoke_test_exe.ps1` and
+  `installer/havoc.iss` check/install 32 MP3s and 0 WAVs; README,
+  THIRD-PARTY.md, LICENSE, CONTRIBUTING.md and `docs/BRAIN_APPEND.md` describe
+  the originals and the fix. Version 1.1.2 stays the release version.
+
 ## [1.1.2] - 2026-12-22
 
 ### Fixed

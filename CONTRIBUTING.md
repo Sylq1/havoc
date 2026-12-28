@@ -8,11 +8,12 @@ welcome.
 - Be respectful. This project is for people of all ages and regions; keep content and
   examples friendly.
 - **No copyrighted audio or third-party clips** in pull requests, tests or demo packs.
-  Use the generated original sounds (`scripts/generate_default_sounds.py`) or your own
-  recordings that you license under MIT/CC0.
+  Keep the default library as the 32 owner-supplied original MP3s in `data/owner_sounds/`
+  (copied by `scripts/generate_default_sounds.py`), or use your own recordings that you
+  license under MIT/CC0.
 - Do not add scrapers or downloaders for third-party sound sites (see
   [THIRD-PARTY.md](THIRD-PARTY.md) for the reasons). The free edition ships only the
-  original generated sound library.
+  owner-supplied original sound library.
 - Do not add telemetry, analytics, accounts, ads or hidden network calls. Havoc stays
   100% local.
 - Never commit personal data: real names, email addresses, Windows user paths, tokens,

@@ -3,7 +3,7 @@
 # 1. Runs "Havoc.exe --version" and checks the exit code (the exe is windowed,
 #    so there is no console output).
 # 2. Starts Havoc with --no-audio, waits for the startup log line, then checks
-#    that 4 packs with 32 WAV files and the Vosk model are present in the data
+#    that 4 packs with 32 original MP3 files (0 WAV) and the Vosk model are present in the data
 #    folder and that the process is still running.
 param(
     [Parameter(Mandatory = $true)][string]$ExePath,
@@ -71,10 +71,11 @@ try {
     $packsDir = Join-Path $DataDir "packs"
     $packs = @(Get-ChildItem -Path $packsDir -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName "pack.json") })
     $wavs = @(Get-ChildItem -Path $packsDir -Recurse -Filter *.wav -ErrorAction SilentlyContinue)
+    $mp3s = @(Get-ChildItem -Path $packsDir -Recurse -Filter *.mp3 -ErrorAction SilentlyContinue)
     $model = Join-Path $DataDir "models\vosk-model-small-en-us-0.15\conf\model.conf"
-    Write-Host "Packs: $($packs.Count), WAV files: $($wavs.Count), Vosk model: $(Test-Path $model)"
+    Write-Host "Packs: $($packs.Count), WAV files: $($wavs.Count), MP3 files: $($mp3s.Count), Vosk model: $(Test-Path $model)"
     if ($packs.Count -ne 4) { throw "Expected 4 packs in the data folder, found $($packs.Count)" }
-    if ($wavs.Count -ne 32) { throw "Expected 32 WAV files in the data folder, found $($wavs.Count)" }
+    if ($wavs.Count -ne 0 -or $mp3s.Count -ne 32) { throw "Expected 32 MP3 sound files and no WAVs in the data folder, found $($wavs.Count) WAV + $($mp3s.Count) MP3" }
     if (-not (Test-Path $model)) { throw "The Vosk model was not installed in the data folder" }
 
     Start-Sleep -Seconds 3

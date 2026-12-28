@@ -78,10 +78,17 @@ class TestOutputLimiter:
         y = soft_limit(x, 0.891)
         assert float(np.max(np.abs(y))) <= 0.891 + 1e-6
 
-    def test_soft_limit_transparent_below_knee(self):
+    def test_soft_limit_transparent_below_ceiling(self):
         x = np.linspace(-0.5, 0.5, 1001, dtype=np.float32)
         y = soft_limit(x, 0.891)
-        np.testing.assert_allclose(x, y, atol=1e-6)
+        assert y is x
+
+    def test_soft_limit_is_linear_scaling_not_waveshaping(self):
+        x = np.array([-2.0, -1.0, -0.5, 0.5, 1.0, 2.0], dtype=np.float32)
+        y = soft_limit(x, 0.5)
+        # Every sample is multiplied by the same factor; ratios stay intact.
+        np.testing.assert_allclose(y, x * 0.25, atol=1e-7)
+        np.testing.assert_allclose(y / y[-1], x / x[-1], rtol=1e-6)
 
     def test_mixer_output_respects_ceiling(self, fake_clock):
         m = SoundMixer(MixerSettings(output_ceiling_db=-1.0, loudness_match_enabled=False), clock=fake_clock)

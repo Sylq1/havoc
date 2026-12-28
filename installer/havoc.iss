@@ -5,7 +5,7 @@
 ; Output: dist\installer\Havoc-Setup-<version>.exe
 ;
 ; The installer:
-;   - installs Havoc.exe, the 4 original default sound packs (32 sounds, MIT), the
+;   - installs Havoc.exe, the 4 original default sound packs (32 owner-supplied original MP3s, included with permission), the
 ;     Vosk model, LICENSE, THIRD-PARTY.md and the licenses/ texts into
 ;     C:\Program Files\Havoc;
 ;   - gives users write access to that folder so Havoc keeps settings, packs and

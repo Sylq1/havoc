@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the original default Havoc sound library (no third-party audio).
+"""Build the default Havoc sound library (owner-supplied original MP3s).
 
 Usage (from the repository root):
     python scripts/generate_default_sounds.py               # build missing packs
@@ -7,22 +7,30 @@ Usage (from the repository root):
     python scripts/generate_default_sounds.py --only-pack arcade-classics
     python scripts/generate_default_sounds.py --out data/packs
 
-Every sound in the default library is synthesised from scratch by this script
-with NumPy/SciPy.  No samples, recordings or clips from other websites are
-downloaded or embedded.  The generated audio is part of Havoc and is released
-under the same MIT license as the rest of the project.
+All 32 default sounds are owner-supplied MP3s provided for Havoc with the app
+owner's permission. The originals are kept in ``data/owner_sounds/<id>.mp3``.
+They are copied byte-for-byte into the pack folders: no synthesis, resampling,
+trimming, fading, normalisation, limiting or re-encoding is applied at build
+time. The original files are decoded only to measure duration/RMS/peak metadata
+for ``pack.json``. Playback resamples to 48 kHz only when needed and applies one
+transparent linear volume gain.
 
-The audio is normalised to 48 kHz / 16-bit / stereo WAV with the same loudness
-pipeline the app uses for user-supplied sounds (about -18 dBFS RMS, -1 dBFS
-ceiling), and every pack gets eight unique hotkeys from its own slice of the
-140-key pool.
+No third-party samples, recordings, loops or websites are used. The old
+NumPy/SciPy synthesis recipes stay in this file for history under the MIT
+license but are no longer used for the default packs; no default WAV sounds
+remain. Each pack gets eight unique hotkeys from its own slice of the 140-key
+pool.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -34,11 +42,31 @@ if str(ROOT) not in sys.path:
 
 from havoc.hotkeys import allocate_hotkey, canonical_hotkey  # noqa: E402
 from havoc.models import Sound, SoundPack, utc_now_iso  # noqa: E402
-from havoc.normalization import normalize_array, write_wav_48k_stereo16  # noqa: E402
+from havoc.normalization import (  # noqa: E402
+    NormalizedAudio,
+    decode_file,
+    gated_rms_db,
+    normalize_array,
+    peak_db,
+    to_stereo,
+    write_wav_48k_stereo16,
+)
 
 SR = 48000
 PANIC_DEFAULT = "Ctrl+Alt+M"
 SOURCE_URL = "https://github.com/Sylq1/havoc"
+
+# Sounds supplied by the app owner (Dirk), mapped to their default id.
+OWNER_SOUNDS_DIR = ROOT / "data" / "owner_sounds"
+OWNER_SOUND_IDS = frozenset({
+    "deep-boom", "coin-pickup", "jump-blip", "laser-zap", "power-up", "game-over",
+    "extra-life", "sword-slash", "shield-block", "magic-charge", "explosion",
+    "victory-fanfare", "war-horn", "boing", "slide-up", "slide-down", "bonk",
+    "cymbal-crash", "pop", "cartoon-scream", "honk-horn", "wah-wah", "drum-fill",
+    "sub-drop", "vinyl-scratch", "mystery-sting", "sad-brass", "brainrot-alarm",
+    "air-horn", "alarm-siren", "fight-bell", "rimshot",
+})
+LEGACY_SYNTH_IDS = frozenset()
 
 # Harmonic recipes (ratio, amplitude) give band-limited synth timbres.
 SAW = [(k, 1.0 / k) for k in range(1, 9)]
@@ -470,12 +498,55 @@ def s_brainrot_alarm() -> np.ndarray:
     return out
 
 
+# -------------------------------------------------------- owner sound import
+
+def process_owner_sound(src: Path, dest: Path) -> NormalizedAudio:
+    """Copy an owner-supplied MP3 to its pack byte-for-byte and measure metadata.
+
+    The 32 owner files are high-quality originals. They are shipped unchanged:
+    no decode/re-encode, resample, trim, fade, DC removal or limiter is applied
+    at install or build time. Playback resamples only when the original rate
+    differs from the 48 kHz mixer rate and applies one linear volume gain, so
+    the waveform stays intact. This function decodes the original only to
+    validate it and to fill duration_s / rms_db / peak_db in pack.json.
+    """
+    src = Path(src)
+    dest = Path(dest)
+    if not src.is_file():
+        raise FileNotFoundError(f"Owner-supplied sound source is missing: {src}")
+    data, source_sr = decode_file(src)
+    digest = hashlib.sha256(src.read_bytes()).hexdigest()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".owner_", suffix=".mp3", dir=str(dest.parent))
+    os.close(fd)
+    try:
+        shutil.copyfile(src, tmp_name)
+        if hashlib.sha256(Path(tmp_name).read_bytes()).hexdigest() != digest:
+            raise RuntimeError(f"Owner sound copy verification failed for {dest.name}")
+        os.replace(tmp_name, dest)
+    finally:
+        if os.path.exists(tmp_name):
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+    x = to_stereo(data)
+    return NormalizedAudio(
+        samples=x,
+        sample_rate=int(source_sr),
+        rms_db=gated_rms_db(x, source_sr),
+        peak_db=peak_db(x),
+        duration_s=x.shape[0] / float(source_sr),
+        source_sample_rate=int(source_sr),
+    )
+
+
 # ------------------------------------------------------------------- catalogue
 PACKS: list[dict] = [
     {
         "id": "arcade-classics",
         "name": "Arcade Classics",
-        "description": "Original retro arcade blips, booms and power-ups, synthesised for Havoc.",
+        "description": "Retro arcade blips, booms and power-ups.",
         "color": "#ffb020",
         "hotkey_offset": 0,
         "sounds": [
@@ -492,7 +563,7 @@ PACKS: list[dict] = [
     {
         "id": "boss-battle",
         "name": "Boss Battle",
-        "description": "Original alarm, blades, magic and war-horn sounds for tense fights.",
+        "description": "Alarm, blades, magic and war-horn sounds for tense fights.",
         "color": "#ff4d6d",
         "hotkey_offset": 36,
         "sounds": [
@@ -509,7 +580,7 @@ PACKS: list[dict] = [
     {
         "id": "cartoon-chaos",
         "name": "Cartoon Chaos",
-        "description": "Original springs, slide whistles, bonks and crashes in a classic cartoon style.",
+        "description": "Springs, slide whistles, bonks and crashes in a classic cartoon style.",
         "color": "#22d3ee",
         "hotkey_offset": 72,
         "sounds": [
@@ -526,7 +597,7 @@ PACKS: list[dict] = [
     {
         "id": "internet-brainrot",
         "name": "Internet Brainrot",
-        "description": "Original honks, drops, stings and wobbles for chaotic online moments.",
+        "description": "Honks, drops, stings and wobbles for chaotic online moments.",
         "color": "#a855f7",
         "hotkey_offset": 108,
         "sounds": [
@@ -552,7 +623,17 @@ def build_pack(pack_def: dict, out_dir: Path, *, force: bool = False, quiet: boo
     entries = pack_def["sounds"]
     pack_json = pack_dir / "pack.json"
 
-    if not force and pack_json.is_file() and all((sounds_dir / f"{e['id']}.wav").is_file() for e in entries):
+    unexpected = set(OWNER_SOUND_IDS) & set(LEGACY_SYNTH_IDS)
+    if unexpected:
+        raise ValueError(f"sound ids cannot be both owner-supplied and legacy: {sorted(unexpected)}")
+    catalog_ids = {e["id"] for p in PACKS for e in p["sounds"]}
+    if catalog_ids != (OWNER_SOUND_IDS | LEGACY_SYNTH_IDS):
+        raise ValueError("the default sound catalog does not match the owner/legacy split")
+
+    if not force and pack_json.is_file() and all(
+        (sounds_dir / f"{e['id']}{'.mp3' if e['id'] in OWNER_SOUND_IDS else '.wav'}").is_file()
+        for e in entries
+    ):
         if not quiet:
             print(f"[{pack_def['name']}] already present ({len(entries)} sounds)")
         return {"pack": pack_id, "sounds": len(entries)}
@@ -562,16 +643,26 @@ def build_pack(pack_def: dict, out_dir: Path, *, force: bool = False, quiet: boo
     offset = int(pack_def.get("hotkey_offset", 0))
     exclude = [canonical_hotkey(PANIC_DEFAULT)]
     for entry in entries:
-        raw = entry["make"]()
-        normalized = normalize_array(raw, SR)
-        wav_path = sounds_dir / f"{entry['id']}.wav"
-        write_wav_48k_stereo16(wav_path, normalized.samples)
+        is_owner = entry["id"] in OWNER_SOUND_IDS
+        if is_owner:
+            sound_path = sounds_dir / f"{entry['id']}.mp3"
+            owner_src = OWNER_SOUNDS_DIR / f"{entry['id']}.mp3"
+            if not owner_src.is_file():
+                raise FileNotFoundError(
+                    f"Owner-supplied sound source is missing: {owner_src.relative_to(ROOT)}"
+                )
+            normalized = process_owner_sound(owner_src, sound_path)
+        else:
+            raw = entry["make"]()
+            normalized = normalize_array(raw, SR)
+            sound_path = sounds_dir / f"{entry['id']}.wav"
+            write_wav_48k_stereo16(sound_path, normalized.samples)
         hotkey = allocate_hotkey(used_hotkeys, offset=offset, exclude=exclude)
         used_hotkeys.add(hotkey)
         sound = Sound(
             id=entry["id"],
             title=entry["title"],
-            file=f"sounds/{entry['id']}.wav",
+            file=f"sounds/{entry['id']}{'.mp3' if is_owner else '.wav'}",
             hotkey=hotkey,
             triggers=list(entry.get("triggers") or [entry["title"]]),
             tags=list(entry.get("tags") or []),
@@ -601,7 +692,7 @@ def build_pack(pack_def: dict, out_dir: Path, *, force: bool = False, quiet: boo
     )
     pack_json.write_text(json.dumps(pack.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if not quiet:
-        print(f"[{pack_def['name']}] generated {len(sounds)} original sounds")
+        print(f"[{pack_def['name']}] generated {len(sounds)} default sounds")
     return {"pack": pack_id, "sounds": len(sounds)}
 
 
@@ -626,7 +717,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     summary = generate_all(args.out, only_pack=args.only_pack, force=args.force, quiet=args.quiet)
-    print(f"\nTotal: {summary['total_sounds']} original sounds in {len(summary['packs'])} packs.")
+    print(f"\nTotal: {summary['total_sounds']} default sounds in {len(summary['packs'])} packs.")
     return 0
 
 
