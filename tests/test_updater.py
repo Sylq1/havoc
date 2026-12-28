@@ -1019,6 +1019,9 @@ class TestReleasePackaging:
     def test_build_script_publishes_updates_and_assets(self):
         script = (REPO / "scripts" / "build_release.ps1").read_text(encoding="utf-8")
         assert "Automatic updates" in script
+        # PowerShell would read "$version:" as a scoped variable name; use ${version}.
+        assert "New in ${version}:" in script
+        assert "$version:" not in script
         assert "Havoc-Setup-$version.exe" in script
         assert "Havoc-$version-portable.zip" in script
         workflow = (REPO / ".github" / "workflows" / "build-release.yml").read_text(encoding="utf-8")
