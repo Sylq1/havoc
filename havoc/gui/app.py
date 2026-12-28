@@ -127,6 +127,12 @@ def main(argv: list[str] | None = None) -> int:
         window.hide()
 
     def launch_services() -> None:
+        # A started update helper waits for this marker before discarding the backup.
+        ctx.confirm_update_started()
+        try:
+            ctx.startup_update_check()
+        except Exception as exc:
+            log.warning("Update check could not start: %s", exc)
         if not args.no_audio:
             window.start_audio_auto()
         ctx.start_vosk()

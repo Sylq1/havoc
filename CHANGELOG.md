@@ -4,37 +4,91 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - 2026-12-28
+## [1.2.0] - 2026-12-28
 
-### Fixed — full-quality playback of the 32 original MP3s (no UI changes)
+### Added
 
-- **Cause:** the 32 owner-supplied MP3s sounded bitcrushed/toy-like because
-  `scripts/generate_default_sounds.py` decoded each original, resampled it to
-  48 kHz, trimmed silence, removed DC, normalised RMS with a soft-knee limiter,
-  added 6 ms fades and re-encoded it with libsndfile (`compression_level=0.3`).
-  0 of 32 shipped pack files were byte-identical to the originals; 18 of 32 had
-  a lower bitrate, 6 were soft-limited, audible tails were cut (`slide-up`
-  5.305 s → 1.510 s; `shield-block` 0.837 s → 0.300 s) and aligned SNR fell to
-  14.5 dB (`cymbal-crash`). Playback decoding and the Vosk 16 kHz path were not
-  the cause: Vosk only receives the voice downmix, and the mixer was bit-exact
-  once it got the degraded pack files.
-- **Fix:** all 32 pack files are now byte-for-byte copies of the owner MP3s in
-  `data/owner_sounds/` (SHA-256 checked, 2,716,656 bytes total) with native
-  sample rates (44.1/48 kHz plus 22.05/24/32 kHz) and mono/stereo preserved.
-  `ClipCache.load` resamples to 48 kHz only when needed and applies ONE constant
-  linear gain (`normalize_for_playback`: -18 dBFS RMS target capped below
-  -1 dBFS peak); no trim, fade, DC removal, limiter or re-encode. The mixer
-  output ceiling is linear block scaling instead of tanh waveshaping; the Vosk
-  16 kHz feed remains voice-only.
-- **Tests:** new `tests/test_playback_fidelity.py` proves the played data equals
-  the decoded original (resampled only when needed) times one scalar gain for
-  all 32 sounds through `ClipCache`, mixer and engine, with the Vosk 16 kHz
-  callback active. `tests/test_default_library.py` checks byte-identical
-  originals, native formats and metadata.
-- **Build/docs:** `scripts/build_release.ps1`, `scripts/smoke_test_exe.ps1` and
-  `installer/havoc.iss` check/install 32 MP3s and 0 WAVs; README,
-  THIRD-PARTY.md, LICENSE, CONTRIBUTING.md and `docs/BRAIN_APPEND.md` describe
-  the originals and the fix. Version 1.1.2 stays the release version.
+- **Automatic updates in the free edition** (no account, no license, no Pro code):
+  Havoc checks the latest release of `Sylq1/havoc` through
+  `https://api.github.com/repos/Sylq1/havoc/releases/latest` at startup, every hour in
+  the background (re-checks are throttled to once per 6 hours) and when Settings opens.
+  A newer release is downloaded over HTTPS from
+  `https://github.com/Sylq1/havoc/releases/download/<tag>/<asset>`:
+  `Havoc-Setup-<version>.exe` for an installed copy, or
+  `Havoc-<version>-portable.zip` for a portable copy (unpacks `Havoc.exe`). The file's
+  SHA-256 and size are checked against the release asset `digest` (`sha256:`); the URL
+  must be an HTTPS asset of `Sylq1/havoc`, and drafts/pre-releases or assets without a
+  digest are skipped. Installation runs through the external helper
+  `havoc/update_helper.py` (PowerShell script): silently
+  (`/SILENT /SUPPRESSMSGBOXES /NORESTART`) for the installer, or an atomic exe swap for
+  portable. The old `Havoc.exe` is backed up; the new version confirms its start with a
+  success marker, otherwise the helper restores the backup and restarts the previous
+  version. Failures show a clear message in the update dialog, the app keeps running
+  and a later check may try again. Settings, packs and hotkeys are kept.
+- **Settings → UPDATES** group with the current version (`Havoc 1.2.0 Free`), a
+  **Check for updates** button and status text; an update banner and dialog with the
+  new version, changelog, download progress and **Later / Download & install**.
+- New modules `havoc/updater.py`, `havoc/update_helper.py` and
+  `havoc/gui/update_dialog.py`; wiring in `context.py`, `gui/app.py`,
+  `gui/main_window.py` and `gui/settings_page.py`. 32 new UI strings in all 39
+  languages.
+- Tests: new `tests/test_updater.py` and `tests/test_update_ui.py` (79 tests) cover
+  version comparison, newer/same/older/prerelease releases, installer vs portable asset,
+  HTTPS and `Sylq1/havoc` URL validation, missing/invalid digests, throttling and force,
+  network errors with retry, SHA-256 and size mismatches (download, streaming, cached
+  installer before install), a zip without `Havoc.exe`, helper success/failure/rollback
+  for installer and portable modes, pending/success markers, keeping `settings.json`
+  plus pack edits (hotkey, volume trim, cooldown, enabled) across updates, the Settings
+  button/version/status texts, automatic install, dialog error + retry, language
+  switching and the installer's `onlyifdoesntexist` flags.
+
+### Changed
+
+- Version bump to 1.2.0.
+- New dark neon Voicemod-style look shared with the free edition: large microphone
+  hero with live waveform, neon soundboard cards, refreshed sidebar/top bar and
+  regenerated screenshots, banner and demo GIF.
+- Cleaned up leftover Pro references from `havoc/gui/theme.py` and
+  `havoc/gui/icon.py` (unused Pro-style tokens and icons removed).
+- Installer: existing pack files and the Vosk model are installed with
+  `onlyifdoesntexist`, so an update never overwrites the user's `pack.json` edits
+  (hotkeys, volume trim, cooldown, enabled) or the speech model; `settings.json` is not
+  part of the installer.
+
+### Fixed
+
+- **Full-quality playback of the 32 original MP3s (no UI changes)**
+  - **Cause:** the 32 owner-supplied MP3s sounded bitcrushed/toy-like because
+    `scripts/generate_default_sounds.py` decoded each original, resampled it to
+    48 kHz, trimmed silence, removed DC, normalised RMS with a soft-knee limiter,
+    added 6 ms fades and re-encoded it with libsndfile (`compression_level=0.3`).
+    0 of 32 shipped pack files were byte-identical to the originals; 18 of 32 had
+    a lower bitrate, 6 were soft-limited, audible tails were cut (`slide-up`
+    5.305 s → 1.510 s; `shield-block` 0.837 s → 0.300 s) and aligned SNR fell to
+    14.5 dB (`cymbal-crash`). Playback decoding and the Vosk 16 kHz path were not
+    the cause: Vosk only receives the voice downmix, and the mixer was bit-exact
+    once it got the degraded pack files.
+  - **Fix:** all 32 pack files are now byte-for-byte copies of the owner MP3s in
+    `data/owner_sounds/` (SHA-256 checked, 2,716,656 bytes total) with native
+    sample rates (44.1/48 kHz plus 22.05/24/32 kHz) and mono/stereo preserved.
+    `ClipCache.load` resamples to 48 kHz only when needed and applies ONE constant
+    linear gain (`normalize_for_playback`: -18 dBFS RMS target capped below
+    -1 dBFS peak); no trim, fade, DC removal, limiter or re-encode. The mixer
+    output ceiling is linear block scaling instead of tanh waveshaping; the Vosk
+    16 kHz feed remains voice-only.
+  - **Tests:** `tests/test_playback_fidelity.py` proves the played data equals
+    the decoded original (resampled only when needed) times one scalar gain for
+    all 32 sounds through `ClipCache`, mixer and engine, with the Vosk 16 kHz
+    callback active. `tests/test_default_library.py` checks byte-identical
+    originals, native formats and metadata.
+  - **Build/docs:** `scripts/build_release.ps1`, `scripts/smoke_test_exe.ps1` and
+    `installer/havoc.iss` check/install 32 MP3s and 0 WAVs; README,
+    THIRD-PARTY.md, LICENSE, CONTRIBUTING.md and `docs/BRAIN_APPEND.md` describe
+    the originals and the fix.
+- **First start and settings loading no longer crash on errors:** `havoc/paths.py`
+  and `havoc/config.py` handle missing, unreadable or invalid data folders and
+  `settings.json` files without crashing, falling back to defaults and
+  `%APPDATA%\Havoc` where needed; covered by `tests/test_bootstrap_robustness.py`.
 
 ## [1.1.2] - 2026-12-22
 

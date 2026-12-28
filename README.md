@@ -25,12 +25,13 @@ sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
 at a matched volume. You can hear everything on your headphones with the monitor output.
 
-This is **Havoc Free 1.1.2**: 32 owner-supplied original sounds in 4 built-in packs, one
+This is **Havoc Free 1.2.0**: 32 owner-supplied original sounds in 4 built-in packs, one
 active pack at a time, with editable hotkeys, volume trim, cooldown and on/off per sound, in **39 UI
 languages**. It runs **fully
 locally** and free of charge: Python + PySide6, `sounddevice` + NumPy + SciPy for audio,
 and Vosk (small English model) for offline speech recognition. No accounts, no cloud, no
-telemetry.
+telemetry. Installed copies update themselves automatically from this repository's
+GitHub Releases — see [Automatic updates](#automatic-updates).
 
 > **Havoc Pro is coming.** A separate paid Havoc Pro edition is in development. Its
 > planned extras are your own sounds (MP3 / WAV / OGG / FLAC, drag-and-drop), custom
@@ -96,12 +97,55 @@ telemetry.
   marks the entry as undone).
 - **System tray**: minimising/closing can send Havoc to the tray; the tray menu has Show,
   Panic mute and Quit.
+- **Automatic updates**: Havoc checks the latest release of `Sylq1/havoc` on GitHub at
+  startup, every few hours and when Settings opens. A newer version is downloaded over
+  HTTPS, verified against the release asset's SHA-256 digest, installed silently and
+  Havoc restarts automatically; settings, packs and hotkeys are kept. If an update fails,
+  Havoc rolls back to the previous version and keeps working. **Settings → UPDATES**
+  shows the current version and has a **Check for updates** button. No account, no
+  license, no telemetry.
 - **39 UI languages, works worldwide**: the whole interface follows Windows or your
   choice in Settings, with right-to-left layout for Arabic and Hebrew, Windows font
   fallback for every script, and English fallback for missing translations. No region
-  locks, no account, no internet needed at runtime.
+  locks, no account. The only internet use is the automatic update check and optional
+  downloads (GitHub releases, Vosk model); speech recognition stays offline.
 
-## Latest sound-fidelity update (after 1.1.2)
+## Automatic updates
+
+Havoc Free updates itself on every PC where it is installed, the same way for everyone.
+No account, license key or Pro component is involved.
+
+- **When it checks:** at startup, every hour in the background (a successful check is
+  reused for 6 hours) and when **Settings** opens. The check asks the public GitHub API
+  `https://api.github.com/repos/Sylq1/havoc/releases/latest` over HTTPS; no personal
+  data, token or identifier is sent. **Settings → UPDATES** shows the current version
+  and has a **Check for updates** button that checks immediately.
+- **Which file it takes:** for an installed copy the asset `Havoc-Setup-<version>.exe`;
+  for a portable copy (`Havoc.exe` without `unins000.exe`) the asset
+  `Havoc-<version>-portable.zip`, from which `Havoc.exe` is unpacked. Only HTTPS URLs on
+  `github.com/Sylq1/havoc/releases/download/<tag>/` are accepted; drafts and
+  pre-releases are ignored, and a release without a `sha256:` digest for the asset is
+  not installed automatically.
+- **Verification and install:** the downloaded file is hashed with SHA-256 and compared
+  with the release asset's digest (and its size). Only then does
+  `havoc/update_helper.py` take over: an installed copy runs
+  `Havoc-Setup-<version>.exe /SILENT /SUPPRESSMSGBOXES /NORESTART`; a portable copy
+  atomically replaces `Havoc.exe` from the unpacked replacement. A backup of the old
+  `Havoc.exe` is kept, Havoc restarts, and the new version confirms its start; if the
+  installer fails or the new version does not come up, the helper restores the backup
+  and starts the previous version again with a clear message.
+- **What is kept:** `settings.json` (all settings, panic hotkey, taken-hotkey memory),
+  your edits to built-in packs (hotkeys, volume trim, cooldown, enabled state) and the
+  installed Vosk model. The installer never overwrites existing pack files or the model
+  (`onlyifdoesntexist`) and does not contain `settings.json`.
+- **If an update fails:** the update dialog shows the reason (offline, HTTP error,
+  SHA-256 mismatch, installer error, missing permissions), the app keeps running and a
+  later check may try again. Nothing is half-installed: the old version either never left
+  or is restored from the backup.
+- **First update from 1.1.2:** version 1.1.2 has no updater yet, so install 1.2.0 once by
+  hand from the Releases page. Every later release reaches 1.2.0+ copies automatically.
+
+## Sound fidelity in 1.2.0 (byte-for-byte originals)
 
 Dirk's 32 original MP3s sounded bitcrushed/toy-like in the app. The cause was not the
 16 kHz Vosk path or the mixer: the generator decoded, resampled, trimmed, faded,
@@ -151,7 +195,7 @@ Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简�
 
 ### Free edition vs. upcoming Havoc Pro
 
-| Free 1.1.2 | Havoc Pro (coming soon, separate paid edition) |
+| Free 1.2.0 | Havoc Pro (coming soon, separate paid edition) |
 | --- | --- |
 | 32 built-in sounds in 4 packs | Add your own MP3 / WAV / OGG / FLAC sounds |
 | One active pack at a time | Multiple active packs at once |
@@ -168,8 +212,9 @@ Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简�
   VB-Audio's official site, or let the Havoc installer download and start VB-Audio's
   official setup for you.
 - Python 3.10 or newer, 64-bit — only needed to run from source or build the EXE.
-- Internet access only for setup: downloading Python packages and the Vosk model
-  (~40 MB). After that Havoc works offline.
+- Internet access: downloading Python packages and the Vosk model (~40 MB) when building
+  or when you press *Download model*, plus the automatic update check and update
+  download from GitHub Releases. Speech recognition and everything else run offline.
 
 ## Download and install in 3 steps
 
@@ -180,6 +225,9 @@ Indonesia, Bahasa Melayu, ไทย, Tiếng Việt, 日本語, 한국어, 简�
 2. **Run the installer (or the portable EXE).** The installer copies `Havoc.exe`, the 4
    original sound packs, the Vosk speech model, the license texts and this README to
    `C:\Program Files\Havoc`, adds a Start Menu shortcut and can start Havoc right away.
+   Installing over an existing version keeps `settings.json`, your pack edits and the Vosk
+   model; Havoc 1.2.0 and later can also update themselves (see
+   [Automatic updates](#automatic-updates)).
    - **VB-Cable** is installed for you when it is missing: the installer asks first, then
      downloads the official, unmodified VB-Cable package from
      [vb-audio.com](https://vb-audio.com/Cable/) (SHA-256 checked) and runs VB-Audio's own
@@ -233,7 +281,7 @@ To build the installer locally, install [Inno Setup](https://jrsoftware.org/isdl
 newer and run this from the repository root after `build_exe.bat`:
 
 ```bat
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.2 installer\havoc.iss
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.0 installer\havoc.iss
 ```
 
 **Run from source without building an EXE:**
@@ -289,7 +337,9 @@ py -3 -m venv .venv
 | --- | --- |
 | `C:\Program Files\Havoc\packs\` | The 4 built-in packs with `pack.json` and `sounds\*.mp3` |
 | `C:\Program Files\Havoc\models\vosk-model-small-en-us-0.15\` | Vosk English model |
-| `C:\Program Files\Havoc\settings.json` | All settings, including remembered taken hotkeys |
+| `C:\Program Files\Havoc\settings.json` | All settings, including remembered taken hotkeys (never touched by updates) |
+| `C:\Program Files\Havoc\cache\update_state.json` | Last update check and last started version (no personal data) |
+| `C:\Program Files\Havoc\cache\updates\` | Downloaded update, helper scripts and rollback copy of the previous `Havoc.exe` (auto-cleaned) |
 | `C:\Program Files\Havoc\logs\havoc.log` | Rotating log file |
 | `%APPDATA%\Havoc\` | Fallback when `C:\Program Files\Havoc` is not writable (shown in the app) |
 
@@ -351,12 +401,17 @@ of the upcoming Havoc Pro edition. Details and sources: [THIRD-PARTY.md](THIRD-P
 
 ## Privacy
 
-- **Everything stays on your PC.** Havoc has no accounts, no telemetry, no analytics, no
-  ads and no auto-update check. Audio, transcripts, settings and logs are never uploaded.
+- **Your audio and data stay on your PC.** Havoc has no accounts, no telemetry, no
+  analytics and no ads. Audio, transcripts, settings and logs are never uploaded.
+- **Automatic updates** contact only GitHub over HTTPS: Havoc requests the latest public
+  release of `Sylq1/havoc` (the standard request carries no account, token or personal
+  data) and downloads the release asset only when an update is installed. The download
+  URL must be an HTTPS release asset of `Sylq1/havoc`, and its SHA-256 digest is checked
+  before installation. Havoc never contacts any other update server.
 - Speech recognition runs **offline** with the local Vosk model. Nothing is sent to a
   cloud speech service.
-- Network access happens only when you explicitly ask for it: downloading the Vosk model
-  from alphacephei.com, opening a link such as vb-audio.com, or installing/updating
+- Other network access happens only when you explicitly ask for it: downloading the Vosk
+  model from alphacephei.com, opening a link such as vb-audio.com, or installing/updating
   Python packages while building from source.
 - To remove Havoc, delete `Havoc.exe` and the data folder (`%APPDATA%\Havoc` or
   `C:\Program Files\Havoc`). No registry keys or services are installed by the one-file
@@ -398,15 +453,19 @@ free to use, and VB-Audio asks for a donation or license if you find it useful o
 professionally.
 
 **Does Havoc send my voice or data to the internet?**
-No. Everything runs locally. The only download is the optional Vosk model when you press
-*Download model* (or run the build script).
+No. Everything runs locally. Havoc contacts only GitHub's public releases API over HTTPS
+to check whether a newer version of `Sylq1/havoc` exists; no audio, transcripts,
+settings, account or personal data are sent. When an update is available it downloads
+that release from GitHub, verifies the SHA-256 digest and installs it. The other
+optional download is the Vosk model when you press *Download model* (or run the build
+script).
 
 **Why does Windows SmartScreen warn me?**
 The EXE is not code-signed (certificates cost money). Choose *More info → Run anyway*. You
 can also build `Havoc.exe` yourself from this source with `build_exe.bat`.
 
 **Can I use my own memes in the free edition?**
-Not in version 1.1.2. The free edition ships the 32 original sounds in 4 built-in packs and
+Not in version 1.2.0. The free edition ships the 32 original sounds in 4 built-in packs and
 does not import your own audio files. Adding your own sounds and custom packs is planned
 for the upcoming paid Havoc Pro edition. Do not replace the built-in pack files by hand;
 only the built-in library is supported in the free edition.
@@ -433,7 +492,10 @@ DSP, trigger logic and Qt UI run on other systems for development (`python run_h
 --no-audio`), but the real hotkey and virtual-cable features are Windows-only.
 
 **Where do I get the latest version?**
-From the [Releases page](https://github.com/Sylq1/havoc/releases/latest). Builds from
+From the [Releases page](https://github.com/Sylq1/havoc/releases/latest). Havoc 1.2.0 and
+later update themselves automatically (see [Automatic updates](#automatic-updates));
+**Settings → Check for updates** forces a check. Copies of 1.1.2 and older have no
+updater yet, so install 1.2.0 once by hand; after that updates are automatic. Builds from
 source: run `build_exe.bat`.
 
 ## Tech stack and project layout
@@ -458,6 +520,8 @@ havoc/
   history.py           recent triggers log (replay/undo)
   controller.py        connects triggers/hotkeys/scream to the mixer
   context.py           central wiring of all services + event queue
+  updater.py           automatic updates: GitHub release check, SHA-256, download, rollback
+  update_helper.py     external helper that installs/replaces Havoc.exe and rolls back
   audio/
     dsp.py             high-pass, spectral denoiser, noise gate, downsampler, meters
     mixer.py           sound playback, overlap rules, cooldowns, volume matching, linear ceiling
@@ -476,7 +540,8 @@ havoc/
     sounds_page.py     sound list + editor (hotkey, volume trim, cooldown, enabled)
     packs_page.py      built-in pack overview and set-active button
     dashboard_page.py  meters, transcript, recent triggers (replay/undo/clear)
-    settings_page.py   audio devices, speech recognition, hotkeys, general
+    settings_page.py   audio devices, speech recognition, hotkeys, general, updates
+    update_dialog.py   update dialog: version, changelog, progress, install and retry
     tray.py            system tray icon and menu
 scripts/
   generate_default_sounds.py  copies the 32 owner MP3s into data/packs (metadata only)
@@ -505,9 +570,12 @@ start_havoc.bat        run from source on Windows with pythonw
 The suite covers trigger matching, scream detection, volume matching, mixer rules, DSP,
 audio decoding and normalisation helpers, device selection, the engine with a virtual I/O
 backend, hotkeys (including the Win32 backend with a fake API), built-in pack storage, the
-generated default library, every GUI page offscreen, and the 39-language catalogues,
-fallback, locale detection, RTL/fonts and installer language files. Last run in the Linux
-development sandbox: **596 passed, 3 skipped** (the skipped tests need the downloaded Vosk
+generated default library, automatic updates (version comparison, GitHub release check,
+HTTPS and source validation, SHA-256 and size checks, helper install/replace/rollback,
+keeping settings and pack edits, the Settings button and update dialog), every GUI page
+offscreen, and the 39-language catalogues, fallback, locale detection, RTL/fonts and
+installer language files. Last run in the Linux
+development sandbox: **675 passed, 3 skipped** (the skipped tests need the downloaded Vosk
 model or a real PortAudio device). The real Vosk recognition test runs when the model is downloaded
 and fetches the Vosk example WAV from the Vosk GitHub repository once; it is skipped when
 offline. The real PortAudio null-device test needs PortAudio and is skipped when it is
@@ -536,6 +604,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, coding guidelines and what not
 | A hotkey does nothing | Another app or game owns it. Check Settings → Taken hotkeys and the warning in the sound editor; pick a free alternative. |
 | Banner: *Program Files is not writable* | Normal on Windows without admin rights. Havoc uses `%APPDATA%\Havoc` (the installer grants write access to `C:\Program Files\Havoc`). See *Data folder*. |
 | SmartScreen warning when starting the installer or `Havoc.exe` | Havoc is not code-signed: *More info → Run anyway*. |
+| Automatic update did not install | The update dialog shows the reason (offline, SHA-256 check, installer error, permissions). Close it and try again later, or download the latest `Havoc-Setup-<version>.exe` from the [Releases page](https://github.com/Sylq1/havoc/releases/latest) and install it over the old version; `settings.json`, packs and hotkeys are kept. |
 | Echo or feedback | Use headphones for the monitor output, or turn the monitor off. |
 | Speech recognition hears nothing | Check the Dashboard: the Vosk status must say *Listening*. Make sure the microphone level meter moves and the noise gate is not too high. |
 

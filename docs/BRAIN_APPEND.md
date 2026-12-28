@@ -197,3 +197,42 @@ repository instead.
 - **Controle:** elk beeld visueel nagekeken op oude UI, Pro-tabbladen, e-mailadressen,
   licentiesleutels en gebruikerspaden; niets daarvan gevonden. Geen code- of
   geluidswijzigingen; `scripts/make_showcase.py` bleef ongewijzigd.
+
+## 2026-12-28 — Auto-update gratis Havoc + release v1.2.0
+
+- **Vault:** `C:\Users\Yesse\Documents\AI knowledge\Dirk\Index.md` is vanuit de cloud
+  niet bereikbaar; gewerkt met de publieke repo (`Sylq1/havoc`) en de Pro-repo als
+  referentie. Alleen de publieke repo is gewijzigd; privérepo's, licentieserver en
+  UI-stijl bleven onaangeroerd.
+- **Auto-update (gratis, geen account/licentie/Pro):** `havoc/updater.py` checkt
+  `https://api.github.com/repos/Sylq1/havoc/releases/latest` (HTTPS, vaste URL, geen
+  auth-header) bij start, elk uur via timer (manager throttle 6 uur) en bij openen van
+  Instellingen; knop **Check for updates** in Settings → UPDATES forceert direct, met
+  huidig versienummer `Havoc 1.2.0 Free`. Nieuwere stabiele release → asset
+  `Havoc-Setup-<ver>.exe` (installer) of `Havoc-<ver>-portable.zip` (portable;
+  `Havoc.exe` eruit gepakt). Alleen `https://github.com/Sylq1/havoc/releases/download/`
+  `<tag>/<asset>` toegestaan, digest `sha256:` verplicht; download wordt gehasht en op
+  grootte gecontroleerd. Installatie via `havoc/update_helper.py` (PowerShell-script):
+  installer met `/SILENT /SUPPRESSMSGBOXES /NORESTART`, portable via atomaire exe-swap
+  (helper-mode `replace`); back-up van oude exe, restart, success marker; bij fout of
+  niet starten rollback naar oude exe + oude app start opnieuw en toont melding.
+  `cache/updates/` wordt opgeruimd (downloads 24 u, back-ups 7 d, resultaat 30 d).
+- **Behoud van data:** `settings.json` zit niet in de installer; `installer/havoc.iss`
+  installeert bestaande packs en het Vosk-model met `onlyifdoesntexist` (en `AppVersion`
+  1.2.0), zodat hotkeys/volume/cooldown/enabled in `pack.json` en het model niet
+  overschreven worden. Portable vervangt alleen `Havoc.exe`.
+- **GUI/i18n:** updatebanner + `UpdateDialog` (versie, changelog, voortgang, Later /
+  Download & install, foutmelding + opnieuw proberen); automatische check start de
+  download direct. 32 nieuwe teksten in alle 39 talen (340 keys per taal), placeholders
+  gelijk.
+- **Versie/release:** `__version__ = "1.2.0"`, tag `v1.2.0`; release v1.2.0 bevat
+  auto-update, nieuwe Voicemod-look, klankfix (originele 32 MP3's byte-voor-byte),
+  Pro-resten opgeruimd en bootstrap-fixes. Zelfde zes assets als v1.1.2.
+- **Tests:** `compileall` OK; **675 passed, 3 skipped** (PortAudio 2×, Vosk-model 1×).
+  Nieuw: `tests/test_updater.py` (58 tests) en `tests/test_update_ui.py` (21 tests) voor
+  versievergelijking, wel/niet updaten, URL/digest-controle, sha256, rollback, behoud
+  van settings/packs/hotkeys, GUI, talen en installer-flags.
+- **Voor Dirk:** bestaande 1.1.2-gebruikers hebben nog geen updater en moeten 1.2.0 één
+  keer handmatig installeren; daarna werkt auto-update. Bij een nieuwe release de tag
+  `v*` pushen; de CI publiceert de assets en de app pikt ze op. README, CHANGELOG en
+  deze notitie zijn bijgewerkt; social preview staat nog open (vorige notitie).

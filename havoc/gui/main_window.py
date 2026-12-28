@@ -83,6 +83,8 @@ class MainWindow(QMainWindow):
         self._notice_token = 0
         self._last_reject_text = ""
         self._last_reject_time = 0.0
+        self.update_dialog = None
+        self._update_banner_info = None
 
         trw(self, "Havoc — Live Meme Soundboard", prop="windowTitle")
         self.resize(theme.WINDOW_WIDTH, theme.WINDOW_HEIGHT)
@@ -224,6 +226,20 @@ class MainWindow(QMainWindow):
         self.vosk_banner.setVisible(False)
         bl.addWidget(self.vosk_banner)
 
+        self.update_banner, self.update_label, update_actions = self._make_banner()
+        self.update_install_btn = QPushButton()
+        trw(self.update_install_btn, "Download & install")
+        self.update_install_btn.setObjectName("GhostButton")
+        self.update_install_btn.clicked.connect(lambda: self.open_update_dialog())
+        update_actions.addWidget(self.update_install_btn)
+        self.update_later_btn = QPushButton()
+        trw(self.update_later_btn, "Later")
+        self.update_later_btn.setObjectName("GhostButton")
+        self.update_later_btn.clicked.connect(lambda: self.update_banner.setVisible(False))
+        update_actions.addWidget(self.update_later_btn)
+        self.update_banner.setVisible(False)
+        bl.addWidget(self.update_banner)
+
         self.notice_banner, self.notice_label, self.notice_actions = self._make_banner()
         self.notice_banner.setVisible(False)
         bl.addWidget(self.notice_banner)
@@ -271,6 +287,11 @@ class MainWindow(QMainWindow):
         self._timer.setInterval(50)
         self._timer.timeout.connect(self._tick)
         self._timer.start()
+        # Background update check every hour (the manager throttles to 6 h).
+        self._update_timer = QTimer(self)
+        self._update_timer.setInterval(3600 * 1000)
+        self._update_timer.timeout.connect(self._auto_update_tick)
+        self._update_timer.start()
         if start_hidden:
             self.hide()
 
@@ -355,6 +376,7 @@ class MainWindow(QMainWindow):
         if index == PAGE_SETTINGS:
             self.settings_page._update_panic_status()
             self.settings_page._update_taken_list()
+            self._auto_update_tick()
 
     def open_sound_editor(self, sound_id: str) -> None:
         self.go_to(PAGE_SOUNDS)
@@ -364,6 +386,63 @@ class MainWindow(QMainWindow):
         self.soundboard_page.refresh_board()
         self.sounds_page.refresh_list()
         self.packs_page.refresh()
+
+    # ---------------------------------------------------------------- updates
+    def _auto_update_tick(self) -> None:
+        try:
+            self.ctx.startup_update_check()
+        except Exception:
+            pass
+
+    def open_update_dialog(self, info=None):
+        """Show version + changelog and install after the user clicks."""
+        if info is None:
+            info = self._update_banner_info
+        if info is None or not getattr(info, "available", False):
+            current = getattr(self.ctx, "update_info", None)
+            info = current if current is not None and current.available else None
+        if info is None:
+            return None
+        from .update_dialog import UpdateDialog
+
+        if self.update_dialog is not None:
+            try:
+                self.update_dialog.close()
+            except Exception:
+                pass
+        dlg = UpdateDialog(self.ctx, info, self)
+        self.update_dialog = dlg
+        dlg.installed.connect(self._on_update_installed)
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        return dlg
+
+    def _on_update_info(self, info) -> None:
+        self.settings_page.set_update_status(info)
+        if info is None or not getattr(info, "available", False):
+            self._update_banner_info = None
+            self.update_banner.setVisible(False)
+            return
+        self._update_banner_info = info
+        self.update_label.setText(tr("Update available: v{version}", version=info.version))
+        self._style_banner(self.update_label, "warn")
+        self.update_banner.setVisible(True)
+        dlg = self.open_update_dialog(info)
+        if getattr(info, "automatic", False) and dlg is not None:
+            # A newer release was found automatically: download, verify, install
+            # with the helper and restart without waiting for a click.
+            dlg.start_install()
+
+    def _on_update_installed(self, path: str) -> None:
+        self.show_notice(
+            "info",
+            tr("Update downloaded and verified. Havoc will close now, install the update and restart automatically."),
+            timeout_ms=0,
+        )
+        if self.ctx.update_manager.uses_rollback_helper:
+            # Give the helper time to take over, then exit so the exe is unlocked.
+            QTimer.singleShot(700, self.force_quit)
 
     def _on_settings_saved(self) -> None:
         self.retranslate()
@@ -376,6 +455,10 @@ class MainWindow(QMainWindow):
 
     def retranslate(self) -> None:
         """Re-apply the active UI language to every visible text."""
+        if self._update_banner_info is not None:
+            self.update_label.setText(tr("Update available: v{version}", version=self._update_banner_info.version))
+        if self.update_dialog is not None:
+            self.update_dialog.retranslate()
         app = QApplication.instance()
         if app is not None:
             apply_language_ui(app, self)
@@ -468,6 +551,8 @@ class MainWindow(QMainWindow):
                 state = str(payload)
                 if state in ("listening", "loading", "stopped", "off"):
                     self._hide_vosk_error()
+            elif kind == "update":
+                self._on_update_info(payload)
             elif kind == "pack_changed":
                 self.refresh_all()
             elif kind == "settings":
@@ -613,6 +698,7 @@ class MainWindow(QMainWindow):
                 )
             return
         self._timer.stop()
+        self._update_timer.stop()
         event.accept()
         app = QApplication.instance()
         if app is not None:

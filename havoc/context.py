@@ -26,6 +26,7 @@ from .hotkeys import (
 from .i18n import get_language, resolve_language, set_language, tr
 from .models import SoundPack
 from .packs import PackError, PackStore
+from .updater import UpdateInfo, UpdateManager
 from .vosk_worker import VoskWorker
 
 log = logging.getLogger("havoc.context")
@@ -106,6 +107,8 @@ class HavocContext:
         fallback_notice: str = "",
         hotkey_backend: Any = "auto",
         clock=time.monotonic,
+        update_manager: UpdateManager | None = None,
+        update_transport: Any = None,
     ) -> None:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -114,6 +117,13 @@ class HavocContext:
         self.fallback_notice = fallback_notice
         self.settings: Settings = settings or load_settings(self.data_dir)
         set_language(resolve_language(self.settings.ui_language))
+        # --- automatic updates from the public GitHub releases (no license) --
+        if update_manager is None:
+            update_manager = UpdateManager(self.data_dir, transport=update_transport)
+        self.update_manager = update_manager
+        self.update_info: UpdateInfo | None = None
+        self._update_thread: threading.Thread | None = None
+
         self.store = PackStore(self.data_dir / "packs")
         self.clip_cache = ClipCache()
         self.history = TriggerHistory()
@@ -482,6 +492,55 @@ class HavocContext:
             self.emit("settings", None)
             if language_changed:
                 self.emit("language", resolved_language)
+
+    # --------------------------------------------------------------- updates
+    def confirm_update_started(self) -> None:
+        """Tell a pending update helper that this version is up and running."""
+        try:
+            self.update_manager.mark_started()
+        except Exception as exc:
+            log.warning("Could not confirm started update: %s", exc)
+        try:
+            if self.update_manager.startup_rolled_back():
+                self.emit("warning", tr("The update was rolled back to the previous version."))
+        except Exception as exc:
+            log.warning("Could not read update result: %s", exc)
+
+    def check_for_update(self, *, force: bool = False, automatic: bool = False) -> UpdateInfo:
+        info = self.update_manager.check(force=force)
+        info.automatic = bool(automatic)
+        self.update_info = info
+        return info
+
+    def startup_update_check(self) -> None:
+        """Background check at start, every few hours and when Settings opens."""
+        if not self.update_manager.auto_check_due():
+            return
+        self.check_for_update_async(force=False, automatic=True)
+
+    def check_for_update_async(self, *, force: bool = False, automatic: bool = False) -> None:
+        if self._update_thread is not None and self._update_thread.is_alive():
+            return
+
+        def work() -> None:
+            try:
+                info = self.update_manager.check(force=force)
+            except Exception as exc:  # pragma: no cover - defensive
+                log.warning("Update check failed: %s", exc)
+                info = UpdateInfo(
+                    available=False,
+                    reason="error",
+                    message=str(exc),
+                    current_version=self.update_manager.current_version,
+                )
+            if info.reason == "throttled":
+                return
+            info.automatic = bool(automatic)
+            self.update_info = info
+            self.emit("update", info)
+
+        self._update_thread = threading.Thread(target=work, name="HavocUpdateCheck", daemon=True)
+        self._update_thread.start()
 
     # ---------------------------------------------------------------- shutdown
     def shutdown(self) -> None:

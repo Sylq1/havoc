@@ -1,13 +1,16 @@
 ; Havoc Windows installer (Inno Setup 6.3+ / 7).
 ;
 ; Build from the repository root:
-;   ISCC.exe /DAppVersion=1.1.2 /DStageDir=C:\path\to\havoc installer\havoc.iss
+;   ISCC.exe /DAppVersion=1.2.0 /DStageDir=C:\path\to\havoc installer\havoc.iss
 ; Output: dist\installer\Havoc-Setup-<version>.exe
 ;
 ; The installer:
 ;   - installs Havoc.exe, the 4 original default sound packs (32 owner-supplied original MP3s, included with permission), the
 ;     Vosk model, LICENSE, THIRD-PARTY.md and the licenses/ texts into
 ;     C:\Program Files\Havoc;
+;   - never overwrites existing pack files or the speech model on an update
+;     (onlyifdoesntexist), so the user's settings.json, hotkeys, volume trim,
+;     cooldowns and enabled flags in pack.json stay intact;
 ;   - gives users write access to that folder so Havoc keeps settings, packs and
 ;     logs in C:\Program Files\Havoc instead of falling back to %APPDATA%;
 ;   - detects VB-Cable; when missing, asks the user and downloads the official,
@@ -23,7 +26,7 @@
 ;     (Hindi uses the English wizard with Hindi options).
 
 #ifndef AppVersion
-  #define AppVersion "1.1.2"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef StageDir
   #define StageDir ".."
@@ -269,8 +272,8 @@ Name: "vbcable"; Description: "{cm:TaskVBCable}"; GroupDescription: "{cm:TaskAud
 
 [Files]
 Source: "{#StageDir}\dist\Havoc.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#StageDir}\data\packs\*"; DestDir: "{app}\packs"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#StageDir}\data\models\vosk-model-small-en-us-0.15\*"; DestDir: "{app}\models\vosk-model-small-en-us-0.15"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\data\packs\*"; DestDir: "{app}\packs"; Flags: onlyifdoesntexist recursesubdirs createallsubdirs
+Source: "{#StageDir}\data\models\vosk-model-small-en-us-0.15\*"; DestDir: "{app}\models\vosk-model-small-en-us-0.15"; Flags: onlyifdoesntexist recursesubdirs createallsubdirs
 Source: "{#StageDir}\assets\havoc.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "{#StageDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion

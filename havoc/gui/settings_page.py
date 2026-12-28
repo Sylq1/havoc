@@ -53,6 +53,7 @@ class SettingsPage(QWidget):
         self._model_downloading = False
         self._loading = False
         self._save_key: tuple[str, dict] | None = None
+        self._update_info = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(22, 18, 22, 14)
@@ -266,6 +267,25 @@ class SettingsPage(QWidget):
             ),
         )
         form_root.addWidget(gen_box)
+
+        # ======================================================= UPDATES
+        upd_box, upd_form = self._group("UPDATES")
+        self.version_info_label = QLabel()
+        trw(self.version_info_label, "Havoc {version} Free", version=__version__)
+        upd_form.addRow(trw(QLabel(), "Current version"), self.version_info_label)
+        upd_row = QHBoxLayout()
+        upd_row.setSpacing(8)
+        self.check_update_btn = QPushButton()
+        trw(self.check_update_btn, "Check for updates")
+        self.check_update_btn.setObjectName("GhostButton")
+        self.check_update_btn.clicked.connect(self._check_updates)
+        upd_row.addWidget(self.check_update_btn)
+        self.update_status = WrapLabel("")
+        self.update_status.setObjectName("Hint")
+        self.update_status.setWordWrap(True)
+        upd_row.addWidget(self.update_status, 1)
+        upd_form.addRow(trw(QLabel(), "Update status"), upd_row)
+        form_root.addWidget(upd_box)
 
         # ======================================================= FREE / PRO
         pro_box = QGroupBox()
@@ -548,6 +568,29 @@ class SettingsPage(QWidget):
         self._update_panic_status()
         self._set_save_label("Taken-hotkey memory cleared; hotkeys were re-registered.")
 
+    # --------------------------------------------------------------- updates
+    def _check_updates(self) -> None:
+        self.update_status.setText(tr("Checking for updates…"))
+        self._update_info = None
+        self.ctx.check_for_update_async(force=True)
+
+    def set_update_status(self, info) -> None:
+        self._update_info = info
+        if info is None:
+            self.update_status.setText(tr("Checking for updates…"))
+            return
+        if info.available:
+            text = tr("Update available: v{version}", version=info.version)
+        elif info.reason == "up_to_date":
+            text = tr("You are up to date (v{version}).", version=info.current_version)
+        elif info.reason == "throttled":
+            return
+        elif info.reason == "error":
+            text = tr("Update check failed: {message}", message=info.message)
+        else:
+            text = ""
+        self.update_status.setText(text)
+
     def _update_panic_status(self) -> None:
         if not hasattr(self, "panic_status"):
             return
@@ -669,6 +712,8 @@ class SettingsPage(QWidget):
         self._update_vosk_paths()
         self._update_panic_status()
         self._update_taken_list()
+        if self._update_info is not None:
+            self.set_update_status(self._update_info)
         if self._save_key is not None:
             key, kwargs = self._save_key
             self.save_label.setText(tr(key, **kwargs))
