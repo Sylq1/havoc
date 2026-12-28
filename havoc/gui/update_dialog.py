@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..i18n_qt import retranslate_root, trw
+from ..update_history import update_history_text
 from ..updater import UpdateError, UpdateInfo
 
 
@@ -36,7 +37,7 @@ class UpdateDialog(QDialog):
         self._busy = False
         self._installed_path = ""
         trw(self, "Havoc update available", prop="windowTitle")
-        self.resize(620, 470)
+        self.resize(620, 640)
         self.setModal(True)
 
         root = QVBoxLayout(self)
@@ -71,6 +72,16 @@ class UpdateDialog(QDialog):
         self.changelog.setReadOnly(True)
         self.changelog.setPlainText(info.changelog or "—")
         root.addWidget(self.changelog, 1)
+
+        history_title = QLabel()
+        trw(history_title, "Recent updates")
+        history_title.setObjectName("Hint")
+        root.addWidget(history_title)
+        self.history_view = QPlainTextEdit()
+        self.history_view.setReadOnly(True)
+        self.history_view.setPlainText(update_history_text())
+        self.history_view.setMaximumHeight(150)
+        root.addWidget(self.history_view)
 
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)

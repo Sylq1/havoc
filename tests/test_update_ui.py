@@ -22,7 +22,10 @@ from havoc.gui import main_window as mw  # noqa: E402
 from havoc.i18n import LANGUAGES, set_language, tr  # noqa: E402
 from havoc.i18n_data import TRANSLATIONS  # noqa: E402
 from havoc.update_helper import RESULT_ROLLED_BACK, write_json_atomic  # noqa: E402
+from havoc.update_history import UPDATE_HISTORY, update_history_text  # noqa: E402
 from havoc.updater import UpdateInfo, UpdateManager  # noqa: E402
+
+REPO = Path(__file__).resolve().parent.parent
 
 UPDATE_KEYS = [
     "UPDATES",
@@ -37,6 +40,7 @@ UPDATE_KEYS = [
     "Havoc update available",
     "Version {version} is available (you have {current}).",
     "What's new",
+    "Recent updates",
     "Later",
     "Download & install",
     "Downloading… {pct}%",
@@ -196,6 +200,10 @@ class TestUpdateSettingsPage:
         labels = [lbl.text() for lbl in page.findChildren(QLabel)]
         assert "Current version" in labels
         assert "Update status" in labels
+        assert "Recent updates" in labels
+        assert page.update_history_view.text() == update_history_text()
+        assert page.update_history_view.text().splitlines()[0] == "1.2.0 — 2026-12-28"
+        assert "1.0.0 — 2026-12-21" in page.update_history_view.text()
 
     def test_update_status_texts(self, window):
         page = window.settings_page
@@ -241,6 +249,9 @@ class TestUpdateSettingsPage:
         assert "Faster soundboard" in dlg.changelog.toPlainText()
         assert dlg.install_btn.text() == "Download & install"
         assert dlg.later_btn.text() == "Later"
+        assert dlg.history_view.toPlainText() == update_history_text()
+        assert dlg.history_view.toPlainText() == window.settings_page.update_history_view.text()
+        assert "Recent updates" in [lbl.text() for lbl in dlg.findChildren(QLabel)]
         assert dlg.install_btn.isEnabled()
         # A manual check only offers the update; nothing is downloaded before a click.
         assert dlg._busy is False
@@ -428,6 +439,9 @@ class TestUpdateContextAndLanguage:
             assert page.version_info_label.text() == tr("Havoc {version} Free", version=__version__)
             assert page.check_update_btn.text() == tr("Check for updates")
             assert page.update_status.text() == tr("Update available: v{version}", version="1.2.4")
+            assert tr("Recent updates") == "Recente updates"
+            assert any(lbl.text() == "Recente updates" for lbl in page.findChildren(QLabel))
+            assert any(lbl.text() == "Recente updates" for lbl in dlg.findChildren(QLabel))
         finally:
             set_language(before)
             window.retranslate()
@@ -459,6 +473,75 @@ class TestUpdateTranslations:
         assert TRANSLATIONS["nl"]["Check for updates"] == "Controleren op updates"
         assert TRANSLATIONS["de"]["Check for updates"] != "Check for updates"
         assert TRANSLATIONS["en"]["UPDATES"] == "UPDATES"
+        assert TRANSLATIONS["en"]["Recent updates"] == "Recent updates"
+        translated_recent = sum(
+            1 for lang in LANGUAGES if TRANSLATIONS[lang]["Recent updates"] != "Recent updates"
+        )
+        assert translated_recent >= 30
+        assert TRANSLATIONS["nl"]["Recent updates"] == "Recente updates"
+
+
+class TestUpdateHistoryAndReadme:
+    def test_history_has_versions_newest_first_with_short_single_lines(self):
+        assert [entry.version for entry in UPDATE_HISTORY] == [
+            "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"
+        ]
+        assert [entry.date for entry in UPDATE_HISTORY] == [
+            "2026-12-28", "2026-12-22", "2026-12-22", "2026-12-22", "2026-12-21"
+        ]
+        for entry in UPDATE_HISTORY:
+            assert entry.changes, entry.version
+            for change in entry.changes:
+                assert change and change.strip() == change and "\n" not in change
+        text = update_history_text()
+        positions = [text.index(f"{entry.version} — {entry.date}") for entry in UPDATE_HISTORY]
+        assert positions == sorted(positions)
+        for entry in UPDATE_HISTORY:
+            for change in entry.changes:
+                assert f"• {change}" in text
+
+    def test_readme_updates_section_is_below_header_and_matches_app_list(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        marker = "[**⬇ Download the latest release**](https://github.com/Sylq1/havoc/releases/latest)"
+        assert marker in readme
+        start = readme.index("## Updates\n")
+        assert readme.index(marker) < start < readme.index("Havoc sits between")
+        section = readme[start:].split("\n## ", 1)[0]
+        assert "[CHANGELOG.md](CHANGELOG.md)" in section
+        assert "Newest first" in section
+        version_lines = re.findall(r"^- \*\*(\d+\.\d+\.\d+)\*\* — (\d{4}-\d{2}-\d{2})$", section, re.M)
+        assert version_lines == [(entry.version, entry.date) for entry in UPDATE_HISTORY]
+        change_lines = [line[4:] for line in section.splitlines() if line.startswith("  - ")]
+        assert change_lines == [change for entry in UPDATE_HISTORY for change in entry.changes]
+        # Every short line is complete on one source line (no wrapped or cut text).
+        for line in section.splitlines():
+            assert not line.rstrip().endswith(("…", "...")), line
+
+    def test_readme_local_links_images_and_anchors_resolve(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+
+        def slug(heading: str) -> str:
+            text = heading.strip().lower()
+            text = re.sub(r"[^\w\s-]", "", text)
+            return re.sub(r"\s+", "-", text)
+
+        headings = {slug(h) for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", readme, re.M)}
+        targets = re.findall(r"\]\(([^)\s]+)\)", readme)
+        assert targets
+        for target in targets:
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            if target.startswith("#"):
+                assert target[1:] in headings, target
+                continue
+            path, _, anchor = target.partition("#")
+            assert (REPO / path).exists(), target
+            if anchor and path.endswith(".md"):
+                other = (REPO / path).read_text(encoding="utf-8")
+                other_headings = {
+                    slug(h) for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", other, re.M)
+                }
+                assert anchor in other_headings, target
 
     def test_tr_uses_active_language_for_update_strings(self):
         before = "en"

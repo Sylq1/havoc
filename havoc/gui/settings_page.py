@@ -37,6 +37,7 @@ from ..config import Settings
 from ..hotkeys import HotkeyError, canonical_hotkey
 from ..i18n import AUTO_LANGUAGE, LANGUAGE_NAMES, LANGUAGES, tr
 from ..vosk_worker import MODEL_DIR_NAME, download_model, is_model_present
+from ..update_history import update_history_text
 from ..i18n_qt import trw
 from .widgets import HotkeyEdit, WrapLabel
 
@@ -285,6 +286,11 @@ class SettingsPage(QWidget):
         self.update_status.setWordWrap(True)
         upd_row.addWidget(self.update_status, 1)
         upd_form.addRow(trw(QLabel(), "Update status"), upd_row)
+        self.update_history_view = WrapLabel()
+        self.update_history_view.setObjectName("Hint")
+        self.update_history_view.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.update_history_view.setText(update_history_text())
+        upd_form.addRow(trw(QLabel(), "Recent updates"), self.update_history_view)
         form_root.addWidget(upd_box)
 
         # ======================================================= FREE / PRO

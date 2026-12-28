@@ -4,6 +4,22 @@ All notable changes to Havoc are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- README **Updates** section directly under the header: newest-first list from 1.2.0
+  back to 1.0.0 with version, date and one short line per change, linking to
+  CHANGELOG.md for full details.
+- The same update list in the app: **Settings → UPDATES** and the update dialog show
+  the recent updates list (`havoc/update_history.py`); new UI text "Recent updates" in
+  all 39 languages.
+- Version-specific "What's new" notes on the GitHub Releases page for v1.2.0, v1.1.2,
+  v1.1.1, v1.1.0 and v1.0.0 with the same points as the list.
+- Tests: README Updates section matches the in-app history, local links/images/anchors
+  resolve, Settings and the update dialog show the list, and the new translation exists
+  in all 39 languages.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

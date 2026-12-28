@@ -349,6 +349,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'The update was rolled back to the previous version.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Could not reach GitHub. Check your internet connection and try again.',
         'The running app path could not be determined for a safe update.': 'The running app path could not be determined for a safe update.',
+        'Recent updates': 'Recent updates',
     },
     "nl": {
         "'{key}' is a modifier, not a key.": "'{key}' is een modificatietoets, geen sleutel.",
@@ -691,6 +692,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'De update is teruggedraaid naar de vorige versie.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Kan GitHub niet bereiken. Controleer je internetverbinding en probeer het opnieuw.',
         'The running app path could not be determined for a safe update.': 'Het pad van de draaiende app kon niet worden bepaald voor een veilige update.',
+        'Recent updates': 'Recente updates',
     },
     "fr": {
         "'{key}' is a modifier, not a key.": "'{key}' est un modificateur, pas une touche.",
@@ -1033,6 +1035,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'La mise à jour a été annulée et la version précédente restaurée.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Impossible de joindre GitHub. Vérifiez votre connexion Internet et réessayez.',
         'The running app path could not be determined for a safe update.': "Le chemin de l'application en cours d'exécution n'a pas pu être déterminé pour une mise à jour sûre.",
+        'Recent updates': 'Mises à jour récentes',
     },
     "de": {
         "'{key}' is a modifier, not a key.": "'{key}' ist ein Modifikator, keine Taste.",
@@ -1375,6 +1378,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Das Update wurde zurückgesetzt und die vorherige Version wiederhergestellt.',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.',
         'The running app path could not be determined for a safe update.': 'Der Pfad der laufenden App konnte für ein sicheres Update nicht ermittelt werden.',
+        'Recent updates': 'Letzte Updates',
     },
     "es": {
         "'{key}' is a modifier, not a key.": "'{key}' es un modificador, no una tecla.",
@@ -1717,6 +1721,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'La actualización se revirtió a la versión anterior.',
         'Could not reach GitHub. Check your internet connection and try again.': 'No se pudo conectar con GitHub. Comprueba tu conexión a Internet e inténtalo de nuevo.',
         'The running app path could not be determined for a safe update.': 'No se pudo determinar la ruta de la aplicación en ejecución para una actualización segura.',
+        'Recent updates': 'Actualizaciones recientes',
     },
     "it": {
         "'{key}' is a modifier, not a key.": "'{key}' è un modificatore, non un tasto.",
@@ -2059,6 +2064,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': "L'aggiornamento è stato annullato e ripristinata la versione precedente.",
         'Could not reach GitHub. Check your internet connection and try again.': 'Impossibile raggiungere GitHub. Controlla la connessione a Internet e riprova.',
         'The running app path could not be determined for a safe update.': "Non è stato possibile determinare il percorso dell'app in esecuzione per un aggiornamento sicuro.",
+        'Recent updates': 'Aggiornamenti recenti',
     },
     "pt": {
         "'{key}' is a modifier, not a key.": "'{key}' é um modificador, não uma tecla.",
@@ -2401,6 +2407,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'A atualização foi revertida para a versão anterior.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Não foi possível contactar o GitHub. Verifique a ligação à Internet e tente novamente.',
         'The running app path could not be determined for a safe update.': 'Não foi possível determinar o caminho da aplicação em execução para uma atualização segura.',
+        'Recent updates': 'Atualizações recentes',
     },
     "pt_br": {
         "'{key}' is a modifier, not a key.": "'{key}' é um modificador, não uma tecla.",
@@ -2743,6 +2750,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'A atualização foi revertida para a versão anterior.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Não foi possível acessar o GitHub. Verifique sua conexão com a internet e tente novamente.',
         'The running app path could not be determined for a safe update.': 'Não foi possível determinar o caminho do aplicativo em execução para uma atualização segura.',
+        'Recent updates': 'Atualizações recentes',
     },
     "pl": {
         "'{key}' is a modifier, not a key.": '„{key}” to modyfikator, nie klawisz.',
@@ -3085,6 +3093,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Aktualizacja została cofnięta do poprzedniej wersji.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nie można połączyć się z GitHub. Sprawdź połączenie z internetem i spróbuj ponownie.',
         'The running app path could not be determined for a safe update.': 'Nie udało się ustalić ścieżki działającej aplikacji do bezpiecznej aktualizacji.',
+        'Recent updates': 'Ostatnie aktualizacje',
     },
     "cs": {
         "'{key}' is a modifier, not a key.": "'{key}' je modifikátor, nikoli klíč.",
@@ -3427,6 +3436,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Aktualizace byla vrácena na předchozí verzi.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nelze se připojit k GitHub. Zkontrolujte připojení k internetu a zkuste to znovu.',
         'The running app path could not be determined for a safe update.': 'Cestu spuštěné aplikace se nepodařilo zjistit pro bezpečnou aktualizaci.',
+        'Recent updates': 'Nedávné aktualizace',
     },
     "sk": {
         "'{key}' is a modifier, not a key.": '„{key}“ je modifikátor, nie kľúč.',
@@ -3769,6 +3779,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Aktualizácia bola vrátená na predchádzajúcu verziu.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nepodarilo sa spojiť s GitHub. Skontrolujte pripojenie na internet a skúste to znova.',
         'The running app path could not be determined for a safe update.': 'Cestu spustenej aplikácie sa nepodarilo zistiť pre bezpečnú aktualizáciu.',
+        'Recent updates': 'Nedávne aktualizácie',
     },
     "hu": {
         "'{key}' is a modifier, not a key.": "A '{key}' egy módosító, nem kulcs.",
@@ -4111,6 +4122,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'A frissítés vissza lett állítva az előző verzióra.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nem érhető el a GitHub. Ellenőrizze az internetkapcsolatot, és próbálja újra.',
         'The running app path could not be determined for a safe update.': 'A futó alkalmazás útvonala nem állapítható meg a biztonságos frissítéshez.',
+        'Recent updates': 'Legutóbbi frissítések',
     },
     "ro": {
         "'{key}' is a modifier, not a key.": '„{key}” este un modificator, nu o cheie.',
@@ -4453,6 +4465,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Actualizarea a fost anulată și s-a revenit la versiunea anterioară.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nu se poate accesa GitHub. Verifică conexiunea la internet și încearcă din nou.',
         'The running app path could not be determined for a safe update.': 'Calea aplicației care rulează nu a putut fi determinată pentru o actualizare sigură.',
+        'Recent updates': 'Actualizări recente',
     },
     "bg": {
         "'{key}' is a modifier, not a key.": '„{key}“ е модификатор, а не ключ.',
@@ -4795,6 +4808,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Актуализацията беше отменена и се върна предишната версия.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Не може да се свърже с GitHub. Проверете интернет връзката и опитайте отново.',
         'The running app path could not be determined for a safe update.': 'Пътят на работещото приложение не можа да бъде определен за безопасна актуализация.',
+        'Recent updates': 'Последни актуализации',
     },
     "el": {
         "'{key}' is a modifier, not a key.": "Το '{key}' είναι τροποποιητής, όχι κλειδί.",
@@ -5137,6 +5151,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Η ενημέρωση αναιρέθηκε και επανήλθε η προηγούμενη έκδοση.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Δεν ήταν δυνατή η σύνδεση με το GitHub. Ελέγξτε τη σύνδεση στο διαδίκτυο και δοκιμάστε ξανά.',
         'The running app path could not be determined for a safe update.': 'Δεν ήταν δυνατός ο προσδιορισμός της διαδρομής της εφαρμογής για ασφαλή ενημέρωση.',
+        'Recent updates': 'Πρόσφατες ενημερώσεις',
     },
     "hr": {
         "'{key}' is a modifier, not a key.": "'{key}' je modifikator, a ne ključ.",
@@ -5479,6 +5494,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Ažuriranje je vraćeno na prethodnu verziju.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nije moguće doći do GitHuba. Provjerite internetsku vezu i pokušajte ponovno.',
         'The running app path could not be determined for a safe update.': 'Putanju pokrenute aplikacije nije bilo moguće odrediti za sigurno ažuriranje.',
+        'Recent updates': 'Nedavna ažuriranja',
     },
     "sr": {
         "'{key}' is a modifier, not a key.": "'{key}' је модификатор, а не кључ.",
@@ -5821,6 +5837,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Ажурирање је враћено на претходну верзију.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Није могуће доћи до GitHub-а. Проверите интернет везу и покушајте поново.',
         'The running app path could not be determined for a safe update.': 'Путању покренуте апликације није било могуће одредити за безбедно ажурирање.',
+        'Recent updates': 'Недавна ажурирања',
     },
     "sl": {
         "'{key}' is a modifier, not a key.": "'{key}' je modifikator, ne ključ.",
@@ -6163,6 +6180,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Posodobitev je bila razveljavljena in prejšnja različica obnovljena.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Do GitHuba ni mogoče dostopati. Preverite internetno povezavo in poskusite znova.',
         'The running app path could not be determined for a safe update.': 'Poti delujoče aplikacije ni bilo mogoče določiti za varno posodobitev.',
+        'Recent updates': 'Nedavne posodobitve',
     },
     "sv": {
         "'{key}' is a modifier, not a key.": "'{key}' är en modifierare, inte en tonart.",
@@ -6505,6 +6523,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Uppdateringen återställdes till föregående version.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Det gick inte att nå GitHub. Kontrollera internetanslutningen och försök igen.',
         'The running app path could not be determined for a safe update.': 'Sökvägen till den körande appen kunde inte fastställas för en säker uppdatering.',
+        'Recent updates': 'Senaste uppdateringarna',
     },
     "da": {
         "'{key}' is a modifier, not a key.": "'{key}' er en modifikator, ikke en nøgle.",
@@ -6847,6 +6866,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Opdateringen blev rullet tilbage til den forrige version.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Kunne ikke kontakte GitHub. Kontroller din internetforbindelse, og prøv igen.',
         'The running app path could not be determined for a safe update.': 'Stien til det kørende program kunne ikke bestemmes for en sikker opdatering.',
+        'Recent updates': 'Seneste opdateringer',
     },
     "no": {
         "'{key}' is a modifier, not a key.": "'{key}' er en modifikator, ikke en nøkkel.",
@@ -7189,6 +7209,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Oppdateringen ble rullet tilbake til forrige versjon.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Kunne ikke nå GitHub. Kontroller internettilkoblingen og prøv igjen.',
         'The running app path could not be determined for a safe update.': 'Banen til det kjørende programmet kunne ikke fastslås for en sikker oppdatering.',
+        'Recent updates': 'Siste oppdateringer',
     },
     "fi": {
         "'{key}' is a modifier, not a key.": "'{key}' on määrite, ei avain.",
@@ -7531,6 +7552,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Päivitys peruttiin ja edellinen versio palautettiin.',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHubiin ei saatu yhteyttä. Tarkista internetyhteys ja yritä uudelleen.',
         'The running app path could not be determined for a safe update.': 'Käynnissä olevan sovelluksen polkua ei voitu määrittää turvallista päivitystä varten.',
+        'Recent updates': 'Viimeisimmät päivitykset',
     },
     "et": {
         "'{key}' is a modifier, not a key.": "'{key}' on modifikaator, mitte võti.",
@@ -7873,6 +7895,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Värskendus tühistati ja taastati eelmine versioon.',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHubi ei saanud ühendust. Kontrolli internetiühendust ja proovi uuesti.',
         'The running app path could not be determined for a safe update.': 'Töötava rakenduse teed ei saanud turvalise värskenduse jaoks määrata.',
+        'Recent updates': 'Viimased uuendused',
     },
     "lv": {
         "'{key}' is a modifier, not a key.": "'{key}' ir modifikators, nevis atslēga.",
@@ -8215,6 +8238,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Atjauninājums tika atcelts un atjaunota iepriekšējā versija.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Neizdevās savienoties ar GitHub. Pārbaudiet interneta savienojumu un mēģiniet vēlreiz.',
         'The running app path could not be determined for a safe update.': 'Darbināmās programmas ceļu neizdevās noteikt drošam atjauninājumam.',
+        'Recent updates': 'Jaunākie atjauninājumi',
     },
     "lt": {
         "'{key}' is a modifier, not a key.": '„{key}“ yra modifikatorius, o ne raktas.',
@@ -8557,6 +8581,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Naujinimas buvo atšauktas ir grąžinta ankstesnė versija.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Nepavyko pasiekti GitHub. Patikrinkite interneto ryšį ir bandykite dar kartą.',
         'The running app path could not be determined for a safe update.': 'Nepavyko nustatyti veikiančios programos kelio saugiam naujinimui.',
+        'Recent updates': 'Naujausi atnaujinimai',
     },
     "uk": {
         "'{key}' is a modifier, not a key.": "'{key}' — це модифікатор, а не ключ.",
@@ -8899,6 +8924,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Оновлення скасовано та відновлено попередню версію.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Не вдалося підключитися до GitHub. Перевірте підключення до інтернету та спробуйте ще раз.',
         'The running app path could not be determined for a safe update.': 'Не вдалося визначити шлях запущеної програми для безпечного оновлення.',
+        'Recent updates': 'Останні оновлення',
     },
     "ru": {
         "'{key}' is a modifier, not a key.": "'{key}' — это модификатор, а не клавиша.",
@@ -9241,6 +9267,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Обновление отменено, восстановлена предыдущая версия.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Не удалось связаться с GitHub. Проверьте подключение к интернету и повторите попытку.',
         'The running app path could not be determined for a safe update.': 'Не удалось определить путь запущенного приложения для безопасного обновления.',
+        'Recent updates': 'Последние обновления',
     },
     "tr": {
         "'{key}' is a modifier, not a key.": "'{key}' bir değiştirici karakterdir, tuş değildir.",
@@ -9583,6 +9610,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Güncelleme geri alındı ve önceki sürüm geri yüklendi.',
         'Could not reach GitHub. Check your internet connection and try again.': "GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
         'The running app path could not be determined for a safe update.': 'Güvenli bir güncelleme için çalışan uygulamanın yolu belirlenemedi.',
+        'Recent updates': 'Son güncellemeler',
     },
     "ar": {
         "'{key}' is a modifier, not a key.": "'{key}' هو مُعدِّل، وليس مفتاحًا.",
@@ -9925,6 +9953,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'تم التراجع عن التحديث واستعادة الإصدار السابق.',
         'Could not reach GitHub. Check your internet connection and try again.': 'تعذّر الوصول إلى GitHub. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
         'The running app path could not be determined for a safe update.': 'تعذّر تحديد مسار التطبيق قيد التشغيل لتحديث آمن.',
+        'Recent updates': 'التحديثات الأخيرة',
     },
     "he": {
         "'{key}' is a modifier, not a key.": "'{key}' הוא מקדם, לא מפתח.",
@@ -10267,6 +10296,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'העדכון בוטל והגרסה הקודמת שוחזרה.',
         'Could not reach GitHub. Check your internet connection and try again.': 'לא ניתן להגיע ל-GitHub. בדוק את חיבור האינטרנט ונסה שוב.',
         'The running app path could not be determined for a safe update.': 'לא ניתן לקבוע את נתיב האפליקציה הפועלת לעדכון בטוח.',
+        'Recent updates': 'עדכונים אחרונים',
     },
     "hi": {
         "'{key}' is a modifier, not a key.": "'{key}' एक मॉडिफायर है, कुंजी नहीं।",
@@ -10609,6 +10639,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'अपडेट वापस पिछले संस्करण पर कर दिया गया।',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHub से संपर्क नहीं हो सका। अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।',
         'The running app path could not be determined for a safe update.': 'सुरक्षित अपडेट के लिए चल रहे ऐप का पथ निर्धारित नहीं किया जा सका।',
+        'Recent updates': 'हाल के अपडेट',
     },
     "id": {
         "'{key}' is a modifier, not a key.": "'{key}' adalah pengubah, bukan tombol.",
@@ -10951,6 +10982,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Pembaruan dibatalkan dan versi sebelumnya dipulihkan.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Tidak dapat menjangkau GitHub. Periksa koneksi internet Anda dan coba lagi.',
         'The running app path could not be determined for a safe update.': 'Jalur aplikasi yang berjalan tidak dapat ditentukan untuk pembaruan yang aman.',
+        'Recent updates': 'Pembaruan terbaru',
     },
     "ms": {
         "'{key}' is a modifier, not a key.": "'{key}' ialah pengubah suai, bukan kunci.",
@@ -11293,6 +11325,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Kemas kini telah digulung balik kepada versi sebelumnya.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Tidak dapat mencapai GitHub. Semak sambungan internet anda dan cuba lagi.',
         'The running app path could not be determined for a safe update.': 'Laluan aplikasi yang sedang berjalan tidak dapat ditentukan untuk kemas kini yang selamat.',
+        'Recent updates': 'Kemas kini terkini',
     },
     "th": {
         "'{key}' is a modifier, not a key.": "'{key}' เป็นตัวปรับแต่ง ไม่ใช่ปุ่มกด",
@@ -11635,6 +11668,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'การอัปเดตถูกย้อนกลับเป็นเวอร์ชันก่อนหน้าแล้ว',
         'Could not reach GitHub. Check your internet connection and try again.': 'ไม่สามารถเชื่อมต่อ GitHub ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง',
         'The running app path could not be determined for a safe update.': 'ไม่สามารถระบุพาธของแอปที่กำลังทำงานเพื่อการอัปเดตที่ปลอดภัยได้',
+        'Recent updates': 'การอัปเดตล่าสุด',
     },
     "vi": {
         "'{key}' is a modifier, not a key.": "'{key}' là một tổ hợp phím bổ trợ, không phải là một phím thường.",
@@ -11977,6 +12011,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'Bản cập nhật đã được hoàn tác và khôi phục phiên bản trước.',
         'Could not reach GitHub. Check your internet connection and try again.': 'Không thể kết nối tới GitHub. Kiểm tra kết nối internet và thử lại.',
         'The running app path could not be determined for a safe update.': 'Không thể xác định đường dẫn ứng dụng đang chạy để cập nhật an toàn.',
+        'Recent updates': 'Cập nhật gần đây',
     },
     "ja": {
         "'{key}' is a modifier, not a key.": '「{key}」は修飾キーであり、キーではありません。',
@@ -12319,6 +12354,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': 'アップデートは取り消され、前のバージョンに戻りました。',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHub に接続できませんでした。インターネット接続を確認して、もう一度お試しください。',
         'The running app path could not be determined for a safe update.': '安全なアップデートのため、実行中のアプリのパスを特定できませんでした。',
+        'Recent updates': '最近の更新',
     },
     "ko": {
         "'{key}' is a modifier, not a key.": "'{key}'는 키가 아니라 수정자입니다.",
@@ -12661,6 +12697,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': '업데이트가 취소되고 이전 버전으로 되돌려졌습니다.',
         'Could not reach GitHub. Check your internet connection and try again.': 'GitHub에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.',
         'The running app path could not be determined for a safe update.': '안전한 업데이트를 위해 실행 중인 앱 경로를 확인할 수 없습니다.',
+        'Recent updates': '최근 업데이트',
     },
     "zh_hans": {
         "'{key}' is a modifier, not a key.": "'{key}' 是一个修饰符，而不是一个键。",
@@ -13003,6 +13040,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': '更新已回滚到上一个版本。',
         'Could not reach GitHub. Check your internet connection and try again.': '无法连接 GitHub。请检查网络连接并重试。',
         'The running app path could not be determined for a safe update.': '无法确定正在运行的应用路径，无法安全更新。',
+        'Recent updates': '最近更新',
     },
     "zh_hant": {
         "'{key}' is a modifier, not a key.": "'{key}' 是一個修飾符，而不是一個鍵。",
@@ -13345,5 +13383,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         'The update was rolled back to the previous version.': '更新已還原至上一個版本。',
         'Could not reach GitHub. Check your internet connection and try again.': '無法連線至 GitHub。請檢查網路連線並重試。',
         'The running app path could not be determined for a safe update.': '無法判斷執行中應用程式的路徑，因此無法安全更新。',
+        'Recent updates': '最近更新',
     },
 }

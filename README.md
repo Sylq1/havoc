@@ -20,6 +20,32 @@
 
 </div>
 
+## Updates
+
+Newest first. Full details per version: [CHANGELOG.md](CHANGELOG.md).
+
+- **1.2.0** — 2026-12-28
+  - Automatic updates from GitHub Releases (HTTPS, SHA-256 check, rollback, settings kept).
+  - New dark neon look with microphone hero and live waveform.
+  - All 32 original MP3s play byte-for-byte at full quality.
+  - First start and settings loading no longer crash; Pro leftovers removed.
+- **1.1.2** — 2026-12-22
+  - Sound editor no longer clips at small sizes or in right-to-left languages.
+  - Cleaner translations in 39 languages for visible labels and buttons.
+  - Windows layout check: 0 issues across 19 languages x 11 screens.
+- **1.1.1** — 2026-12-22
+  - 39 UI languages: English, Dutch, French, German, Spanish and 34 more.
+  - Complete translated app and installer, with a 39-language setup wizard.
+  - Interface language setting, live switching, English fallback and RTL layout.
+- **1.1.0** — 2026-12-22
+  - Slimmer free edition: own sounds, custom packs and advanced tuning moved to planned Havoc Pro.
+  - Sound editor keeps hotkey, volume trim, cooldown and on/off; presets are read-only.
+  - Clear Havoc Pro note in the app and docs; one active built-in pack at a time.
+- **1.0.0** — 2026-12-21
+  - First public release: local Windows soundboard through VB-Cable with headphone monitor.
+  - 32 original sounds in 4 packs, voice and scream triggers, hotkeys and volume matching.
+  - Live dashboard, panic mute, system tray, one-file EXE and Inno Setup installer.
+
 Havoc sits between your real microphone and a virtual cable. It cleans up your voice,
 sends it to the virtual microphone **`CABLE Input`** (VB-Cable), listens offline for
 English trigger words, loud screams and global hotkeys, and mixes sounds over your voice
@@ -118,8 +144,8 @@ No account, license key or Pro component is involved.
 - **When it checks:** at startup, every hour in the background (a successful check is
   reused for 6 hours) and when **Settings** opens. The check asks the public GitHub API
   `https://api.github.com/repos/Sylq1/havoc/releases/latest` over HTTPS; no personal
-  data, token or identifier is sent. **Settings → UPDATES** shows the current version
-  and has a **Check for updates** button that checks immediately.
+  data, token or identifier is sent. **Settings → UPDATES** shows the current version,
+  the recent updates list and a **Check for updates** button that checks immediately.
 - **Which file it takes:** for an installed copy the asset `Havoc-Setup-<version>.exe`;
   for a portable copy (`Havoc.exe` without `unins000.exe`) the asset
   `Havoc-<version>-portable.zip`, from which `Havoc.exe` is unpacked. Only HTTPS URLs on
@@ -522,6 +548,7 @@ havoc/
   context.py           central wiring of all services + event queue
   updater.py           automatic updates: GitHub release check, SHA-256, download, rollback
   update_helper.py     external helper that installs/replaces Havoc.exe and rolls back
+  update_history.py    short release history shared by README and the app update list
   audio/
     dsp.py             high-pass, spectral denoiser, noise gate, downsampler, meters
     mixer.py           sound playback, overlap rules, cooldowns, volume matching, linear ceiling
@@ -575,7 +602,7 @@ HTTPS and source validation, SHA-256 and size checks, helper install/replace/rol
 keeping settings and pack edits, the Settings button and update dialog), every GUI page
 offscreen, and the 39-language catalogues, fallback, locale detection, RTL/fonts and
 installer language files. Last run in the Linux
-development sandbox: **675 passed, 3 skipped** (the skipped tests need the downloaded Vosk
+development sandbox: **678 passed, 3 skipped** (the skipped tests need the downloaded Vosk
 model or a real PortAudio device). The real Vosk recognition test runs when the model is downloaded
 and fetches the Vosk example WAV from the Vosk GitHub repository once; it is skipped when
 offline. The real PortAudio null-device test needs PortAudio and is skipped when it is

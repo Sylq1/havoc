@@ -236,3 +236,25 @@ repository instead.
   keer handmatig installeren; daarna werkt auto-update. Bij een nieuwe release de tag
   `v*` pushen; de CI publiceert de assets en de app pikt ze op. README, CHANGELOG en
   deze notitie zijn bijgewerkt; social preview staat nog open (vorige notitie).
+
+## 2026-12-28 — Updatelijst op README, in de app en op de Releases-pagina
+
+- **README:** nieuwe sectie **Updates** direct onder de header (badges + downloadlink),
+  nieuwste eerst 1.2.0 → 1.0.0; per versie datum en korte regels (16 regels totaal),
+  met link naar CHANGELOG.md voor de volledige uitleg.
+- **App:** `havoc/update_history.py` is de gedeelde bron voor dezelfde versies, datums en
+  korte regels. Getoond in **Settings → UPDATES** (`update_history_view`) en in het
+  update-venster (`history_view`). Nieuwe i18n-key "Recent updates" in alle 39 talen
+  (341 keys per taal). Verder geen code gewijzigd; geen nieuwe versie, tag of release.
+- **Releases-pagina:** alle vijf releases (v1.2.0, v1.1.2, v1.1.1, v1.1.0, v1.0.0)
+  hebben eigen opmerkingen met dezelfde "What's new"-punten per versie, via de GitHub
+  API bijgewerkt; de bestaande assets en digests zijn ongewijzigd.
+- **Controle:** README gerenderd via de GitHub Markdown API: Updates-sectie met 5
+  versies en 16 wijzigingsregels, geen afgekapte regels; alle relatieve links,
+  afbeeldingen en ankers bestaan; alle 17 externe links gaven HTTP 200.
+- **Tests:** `compileall` OK; lokaal **678 passed, 3 skipped** (PortAudio 2×,
+  Vosk-model 1×). Release-opmerkingen gecontroleerd tegen `UPDATE_HISTORY`
+  (opsommingstekens en datums komen overeen).
+- **Voor Dirk:** de in-app updatelijst zit op `main` en komt in de volgende release
+  (bijv. 1.2.1) mee; de huidige 1.2.0-installatie toont in het update-venster de
+  bijgewerkte GitHub-opmerkingen. Social preview staat nog open.
