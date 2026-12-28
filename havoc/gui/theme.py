@@ -2,9 +2,8 @@
 
 The layout keeps the golden-ratio window (1364 x 843), the 8-pt spacing grid
 and the golden split helper (382 / 618).  The look is playful and modern:
-large rounded cards, soft gradients, pill buttons and glowing accents, using
-the same deep midnight + neon palette as Havoc Pro (the free edition has no
-seasonal themes).
+large rounded cards, soft gradients, pill buttons and glowing accents on a
+deep midnight + neon palette.
 
 Motion is intentionally gentle: the stylesheet has no flashing effects and
 the animated widgets use a slow timer with smooth interpolation so the app is
@@ -45,7 +44,6 @@ WINDOW_HEIGHT = 843
 MIN_WINDOW_WIDTH = 1072
 MIN_WINDOW_HEIGHT = 664
 SIDEBAR_WIDTH = 232                 # 29 x 8, slim icon + label rail
-SIDEBAR_COLLAPSED_WIDTH = 72        # 9 x 8
 CONTENT_WIDTH = WINDOW_WIDTH - SIDEBAR_WIDTH
 HERO_WIDTH = round(CONTENT_WIDTH * 0.382)  # golden split: mic stage
 TILE_WIDTH = CONTENT_WIDTH - HERO_WIDTH    # golden split: sound tiles
@@ -135,12 +133,9 @@ _QSS_TEMPLATE = Template(
 QMainWindow, QDialog, QMessageBox {
     background: $BG;
 }
-/* The central SeasonalBackdrop paints the glowing background itself. */
+/* Let the window background show through the central root widget. */
 QWidget#Root {
     background: transparent;
-}
-QWidget#FloatingSoundboard, QWidget#DebuggerWindow {
-    background: $BG;
 }
 QWidget#Sidebar {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $SIDEBAR_TOP, stop:0.55 $SIDEBAR_MID, stop:1 $SIDEBAR_BOTTOM);
@@ -292,18 +287,8 @@ QFrame#MicHero {
     background: transparent;
     border: none;
 }
-QFrame#DropZone {
-    border: 1px dashed $BORDER_LIGHT;
-    border-radius: ${R2PX};
-    background: $CARD_DEEP;
-}
-QFrame#DropZone[drag="true"] {
-    border: 1px dashed $ACCENT;
-    background: $ACCENT_SOFT;
-}
-
 /* Slim sidebar navigation with glowing active pill. */
-QPushButton#NavButton, QPushButton#SidebarLicenseButton {
+QPushButton#NavButton {
     text-align: left;
     padding: 11px 14px;
     border: 1px solid transparent;
@@ -315,39 +300,13 @@ QPushButton#NavButton, QPushButton#SidebarLicenseButton {
     font-weight: 700;
     letter-spacing: 0.2px;
 }
-QPushButton#NavButton[collapsed="true"], QPushButton#SidebarLicenseButton[collapsed="true"] {
-    padding: 11px;
-    text-align: center;
-}
-QPushButton#NavButton:hover, QPushButton#SidebarLicenseButton:hover {
+QPushButton#NavButton:hover {
     background: $PILL_BG;
     color: $TEXT;
 }
 QPushButton#NavButton:checked {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $NAV_ACTIVE_A, stop:1 $NAV_ACTIVE_B);
     border: 1px solid $ACCENT_BORDER;
-    color: $TEXT;
-}
-QPushButton#SidebarLicenseButton {
-    color: $AMBER;
-    border: 1px solid $ACCENT_BORDER;
-    background: $ACCENT_SOFT;
-}
-QPushButton#SidebarLicenseButton:hover {
-    color: $TEXT;
-    border-color: $AMBER;
-    background: $CARD_HOVER;
-}
-QPushButton#SidebarToggle {
-    background: $PILL_BG;
-    border: 1px solid $BORDER;
-    border-radius: 14px;
-    padding: 6px;
-    color: $MUTED;
-}
-QPushButton#SidebarToggle:hover {
-    background: $CARD_HOVER;
-    border-color: $ACCENT_BORDER;
     color: $TEXT;
 }
 
@@ -398,16 +357,6 @@ QPushButton#GhostButton {
 QPushButton#GhostButton:hover {
     background: $CARD_HOVER;
     border-color: $ACCENT;
-}
-QPushButton#DangerButton {
-    background: $RED_SOFT;
-    border: 1px solid $RED_BORDER;
-    color: $RED_TEXT;
-}
-QPushButton#DangerButton:hover {
-    background: $RED;
-    border-color: $RED;
-    color: #ffffff;
 }
 QPushButton#PanicButton {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $RED, stop:1 $RED_DARK);
@@ -567,7 +516,7 @@ QTableCornerButton::section {
     border: none;
 }
 
-/* Scroll areas keep the glowing seasonal backdrop visible behind their content */
+/* Scroll areas keep the glowing backdrop visible behind their content. */
 QScrollArea {
     background: transparent;
     border: none;
@@ -694,11 +643,6 @@ QPushButton#NavButton:focus {
     color: $TEXT;
     background: $CARD_HOVER;
 }
-QPushButton#SidebarLicenseButton:focus {
-    border: 2px solid $ACCENT_2;
-    color: $TEXT;
-    background: $CARD_HOVER;
-}
 QPushButton#PrimaryButton:focus {
     border: 2px solid $TEXT;
     padding: 9px 18px;
@@ -706,9 +650,6 @@ QPushButton#PrimaryButton:focus {
 QPushButton#GhostButton:focus {
     border: 2px solid $ACCENT_2;
     background: $CARD_HOVER;
-}
-QPushButton#DangerButton:focus {
-    border: 2px solid $TEXT;
 }
 QPushButton#PanicButton:focus {
     border: 2px solid $TEXT;
@@ -838,7 +779,6 @@ def set_palette(palette) -> None:
         RED=palette.red,
         RED_DARK=palette.red_dark,
         QSS=_build_qss(palette),
-        ACTIVE_SEASON=palette,
     )
 
 
@@ -865,7 +805,6 @@ def apply_theme(app) -> None:
 __all__ = [
     "ACCENT",
     "ACCENT_2",
-    "ACTIVE_SEASON",
     "AMBER",
     "BG",
     "BG_2",
@@ -892,7 +831,6 @@ __all__ = [
     "RADIUS_4",
     "RED",
     "RED_DARK",
-    "SIDEBAR_COLLAPSED_WIDTH",
     "SIDEBAR_WIDTH",
     "SPACE_1",
     "SPACE_2",
