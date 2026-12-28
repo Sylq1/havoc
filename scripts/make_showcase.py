@@ -3,6 +3,8 @@
 
 Outputs:
     assets/screenshots/soundboard.png
+    assets/screenshots/soundboard-live.png
+    assets/screenshots/microfoon-in-gebruik.png
     assets/screenshots/editor.png
     assets/screenshots/dashboard.png
     assets/screenshots/packs.png
@@ -62,12 +64,18 @@ FONT_CANDIDATES = {
         "C:/Windows/Fonts/bahnschrift.ttf",
         "C:/Windows/Fonts/segoeuib.ttf",
         "C:/Windows/Fonts/arialbd.ttf",
+        os.environ.get("HAVOC_FONT_BOLD", ""),
+        "/usr/share/fonts/truetype/nunito/Nunito.ttf",
+        "/tmp/sysroot/usr/share/fonts/truetype/nunito/Nunito.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     ],
     "regular": [
         "C:/Windows/Fonts/segoeui.ttf",
         "C:/Windows/Fonts/arial.ttf",
+        os.environ.get("HAVOC_FONT_REGULAR", ""),
+        "/usr/share/fonts/truetype/nunito/Nunito.ttf",
+        "/tmp/sysroot/usr/share/fonts/truetype/nunito/Nunito.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     ],
@@ -76,7 +84,7 @@ FONT_CANDIDATES = {
 
 def _find_font(kind: str, size: int) -> ImageFont.FreeTypeFont:
     for cand in FONT_CANDIDATES[kind]:
-        if Path(cand).is_file():
+        if cand and Path(cand).is_file():
             try:
                 return ImageFont.truetype(cand, size)
             except OSError:
@@ -107,9 +115,9 @@ def _settle(app, seconds: float = 0.15) -> None:
     app.processEvents()
 
 
-def _save_grab(widget, path: Path) -> None:
+def _save_grab(widget, path: Path, rect=None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    pixmap = widget.grab()
+    pixmap = widget.grab(rect) if rect is not None else widget.grab()
     pixmap.save(str(path), "PNG")
     print(f"wrote {path.relative_to(ROOT)} ({pixmap.width()}x{pixmap.height()})")
 
@@ -144,9 +152,12 @@ def capture_screenshots() -> None:
         )
         ctx = HavocContext(data_dir, settings, hotkey_backend=DemoHotkeyBackend())
         win = MainWindow(ctx)
-        win.resize(1420, 900)
+        win.resize(1364, 843)
         win.show()
         _settle(app, 0.3)
+
+        # ---------------------------------------------- main screen (mic idle)
+        _save_grab(win, SHOTS / "soundboard.png")
 
         io = ctx.start_virtual_audio(monitor_enabled=True, monitor_volume=0.85)
         ctx.vosk_state = "listening"
@@ -157,14 +168,31 @@ def capture_screenshots() -> None:
                 t = (np.arange(240) + (base + i) * 240) / 48000.0
                 io.feed((amp * np.sin(2 * np.pi * 220.0 * t)).astype(np.float32))
 
-        # ---------------------------------------------------------- soundboard
-        feed_tone()
-        ctx.trigger_sound("deep-boom", "click")
+        # ------------------------------------- mic live with waveform + tile
+        ctx.switch_pack("internet-brainrot")
+        win.go_to(mw.PAGE_SOUNDBOARD)
+        feed_tone(10, amp=0.3)
         win._tick()
-        feed_tone(2)
+        _settle(app, 0.1)
+        feed_tone(4, amp=0.32)
+        ctx.trigger_sound(ctx.active_pack.sounds[0].id, "click")
         win._tick()
-        _settle(app)
-        _save_grab(win, SHOTS / "soundboard.png")
+        feed_tone(4, amp=0.3)
+        win._tick()
+        _settle(app, 0.12)
+        feed_tone(3, amp=0.28)
+        win._tick()
+        _settle(app, 0.08)
+        _save_grab(win, SHOTS / "soundboard-live.png")
+        hero = win.soundboard_page.mic_hero
+        top_left = hero.mapTo(win, hero.rect().topLeft())
+        margin = 26
+        crop = hero.rect().translated(top_left).adjusted(-margin, -margin, margin, margin)
+        crop = crop.intersected(win.rect())
+        _save_grab(win, SHOTS / "microfoon-in-gebruik.png", crop)
+        ctx.switch_pack("arcade-classics")
+        win.go_to(mw.PAGE_SOUNDBOARD)
+        _settle(app, 0.1)
 
         # Demo GIF frames: one per pack, with a playing card highlighted.
         frames: list[Image.Image] = []

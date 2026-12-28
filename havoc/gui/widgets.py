@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
+    QBrush,
     QColor,
     QFont,
     QFontMetrics,
     QKeyEvent,
     QLinearGradient,
     QPainter,
+    QPainterPath,
     QPen,
+    QRadialGradient,
 )
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -29,6 +32,7 @@ from PySide6.QtWidgets import (
 from ..hotkeys import HotkeyError, canonical_hotkey, parse_hotkey
 from ..i18n import tr
 from . import theme
+from .icon import make_icon
 
 
 def fmt_db(value: float) -> str:
@@ -340,8 +344,26 @@ class HotkeyEdit(QLineEdit):
         event.accept()
 
 
+TILE_PALETTES = (
+    ("#8b5cf6", "#ff4d9d"),
+    ("#2dd4bf", "#3b82f6"),
+    ("#ff7a59", "#ffd166"),
+    ("#f472b6", "#a78bfa"),
+    ("#34d399", "#22d3ee"),
+    ("#facc15", "#ff7a59"),
+    ("#60a5fa", "#c084fc"),
+    ("#fb7185", "#f472b6"),
+)
+
+
+def tile_tone(sound_id: str) -> tuple[str, str]:
+    """Stable bright gradient pair for a sound tile."""
+    seed = sum((index + 1) * ord(ch) for index, ch in enumerate(str(sound_id or "havoc")))
+    return TILE_PALETTES[seed % len(TILE_PALETTES)]
+
+
 class SoundCard(QFrame):
-    """One sound button on the soundboard."""
+    """One large rounded sound tile on the soundboard."""
 
     play_requested = Signal(str)
     edit_requested = Signal(str)
@@ -352,43 +374,59 @@ class SoundCard(QFrame):
         self.setObjectName("SoundCard")
         self.setProperty("playing", "false")
         self.setProperty("missing", "true" if not has_audio else "false")
-        self.setMinimumHeight(108)
+        self.setFixedHeight(theme.CARD_MIN_HEIGHT)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName(sound.title)
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self._context_menu)
+        self._tone = tile_tone(self.sound_id)
+        self._hover = False
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(13, 11, 10, 10)
-        lay.setSpacing(5)
+        lay.setContentsMargins(16, 14, 12, 10)
+        lay.setSpacing(3)
 
         top = QHBoxLayout()
         top.setSpacing(6)
+        self.orb_holder = QWidget()
+        self.orb_holder.setFixedSize(58, 58)
+        self.orb_holder.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        top.addWidget(self.orb_holder)
+        top.addStretch(1)
+        self.edit_button = QPushButton()
+        self.edit_button.setObjectName("MiniButton")
+        self.edit_button.setIcon(make_icon("edit", theme.MUTED, 14))
+        self.edit_button.setFixedSize(30, 30)
+        self.edit_button.setToolTip(tr("Edit hotkey, volume trim, cooldown and on/off"))
+        self.edit_button.setAccessibleName(tr("Edit sound"))
+        self.edit_button.clicked.connect(lambda: self.edit_requested.emit(self.sound_id))
+        top.addWidget(self.edit_button, 0, Qt.AlignTop)
+        lay.addLayout(top)
+
         self.title_label = QLabel()
         self.title_label.setObjectName("CardTitle")
+        self.title_label.setTextFormat(Qt.PlainText)
         self.title_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.title_label.setMinimumWidth(10)
         self.title_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        top.addWidget(self.title_label, 1)
-        self.edit_button = QPushButton("✎")
-        self.edit_button.setObjectName("MiniButton")
-        self.edit_button.setFixedSize(26, 24)
-        self.edit_button.setToolTip(tr("Edit hotkey, volume trim, cooldown and on/off"))
-        self.edit_button.clicked.connect(lambda: self.edit_requested.emit(self.sound_id))
-        top.addWidget(self.edit_button)
-        lay.addLayout(top)
-
-        self.hotkey_label = QLabel()
-        self.hotkey_label.setObjectName("HotkeyBadge")
-        self.hotkey_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.hotkey_label.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        lay.addWidget(self.hotkey_label, 0, Qt.AlignLeft)
+        lay.addWidget(self.title_label)
 
         self.trigger_label = QLabel()
         self.trigger_label.setObjectName("TriggerText")
+        self.trigger_label.setTextFormat(Qt.PlainText)
         self.trigger_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.trigger_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         lay.addWidget(self.trigger_label)
+
+        lay.addStretch(1)
+        self.hotkey_label = QLabel()
+        self.hotkey_label.setObjectName("HotkeyBadge")
+        self.hotkey_label.setTextFormat(Qt.PlainText)
+        self.hotkey_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.hotkey_label.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        lay.addWidget(self.hotkey_label, 0, Qt.AlignLeading)
 
         self._sound = sound
         self._has_audio = has_audio
@@ -401,7 +439,8 @@ class SoundCard(QFrame):
         self._taken_hotkey = taken_hotkey
         self.setToolTip("")
         fm = QFontMetrics(self.title_label.font())
-        self.title_label.setText(fm.elidedText(sound.title, Qt.ElideRight, max(120, self.width() - 60)))
+        elide = Qt.ElideLeft if self.layoutDirection() == Qt.RightToLeft else Qt.ElideRight
+        self.title_label.setText(fm.elidedText(sound.title, elide, max(120, self.width() - 48)))
         if sound.hotkey:
             self.hotkey_label.setText(sound.hotkey)
             self.hotkey_label.setProperty("missing", "false")
@@ -420,36 +459,41 @@ class SoundCard(QFrame):
         if taken_hotkey:
             flags.append(tr("hotkey taken"))
         extra = ("  ·  " + ", ".join(flags)) if flags else ""
-        line = f"🎙 “{trig}”{more}{extra}" if trig else (extra.strip(" ·") or tr("no trigger words"))
+        line = f"“{trig}”{more}{extra}" if trig else (extra.strip(" ·") or tr("no trigger words"))
         if not has_audio:
             line = tr("⚠ audio file missing — reinstall the pack")
         fm2 = QFontMetrics(self.trigger_label.font())
-        self.trigger_label.setText(fm2.elidedText(line, Qt.ElideRight, max(140, self.width() - 26)))
+        self.trigger_label.setText(fm2.elidedText(line, elide, max(140, self.width() - 26)))
         tip = [sound.title]
         if sound.triggers:
             tip.append(tr("Triggers: {list}", list=", ".join(sound.triggers)))
         if sound.hotkey:
             tip.append(tr("Hotkey: {hotkey}", hotkey=sound.hotkey))
-        tip.append(
-            tr(
-                "Overlap: {overlap} · Cooldown: {cooldown:.1f}s · Trim: {trim:+.1f} dB",
-                overlap=tr(sound.overlap),
-                cooldown=sound.cooldown_s,
-                trim=sound.volume_trim_db,
-            )
-        )
+        tip.append(tr("Overlap: {overlap} · Cooldown: {cooldown:.1f}s · Trim: {trim:+.1f} dB", overlap=sound.overlap, cooldown=sound.cooldown_s, trim=sound.volume_trim_db))
         if not has_audio:
             tip.append(tr("The audio file is missing on disk."))
         if taken_hotkey:
             tip.append(tr("This hotkey is registered by another app or game; choose a different one in the editor."))
         self.setToolTip("\n".join(tip))
+        self.setAccessibleName(sound.title)
+        self.setAccessibleDescription(line)
+        self.update()
 
     def set_playing(self, playing: bool) -> None:
         val = "true" if playing else "false"
         if self.property("playing") != val:
             self.setProperty("playing", val)
-            self.style().unpolish(self)
-            self.style().polish(self)
+            self.update()
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._hover = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._hover = False
+        self.update()
+        super().leaveEvent(event)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.LeftButton:
@@ -465,16 +509,133 @@ class SoundCard(QFrame):
             return
         super().mouseDoubleClickEvent(event)
 
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.play_requested.emit(self.sound_id)
+            event.accept()
+            return
+        if event.key() == Qt.Key_F2:
+            self.edit_requested.emit(self.sound_id)
+            event.accept()
+            return
+        if event.key() == Qt.Key_Menu or (
+            event.key() == Qt.Key_F10 and bool(event.modifiers() & Qt.ShiftModifier)
+        ):
+            self._context_menu(self.rect().center())
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         if hasattr(self, "_sound"):
-            # Re-elide title/trigger texts for the new width.
             self.set_sound(self._sound, self._has_audio, self._taken_hotkey)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        playing = self.property("playing") == "true"
+        missing = not self._has_audio
+        tone_a, tone_b = self._tone
+        accent_mix = 0.40 if playing else 0.12
+        card = QRectF(self.rect()).adjusted(1.5, 1.0, -1.5, -5.0)
+        radius = float(theme.RADIUS_3)
+
+        # Soft drop shadow.
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(4, 2, 14, 90))
+        p.drawRoundedRect(card.translated(0.0, 4.0), radius, radius)
+
+        path = QPainterPath()
+        path.addRoundedRect(card, radius, radius)
+        body = QLinearGradient(card.topLeft(), card.bottomRight())
+        body.setColorAt(0.0, QColor(theme.mix(theme.CARD, tone_a, accent_mix + (0.10 if self._hover else 0.0))))
+        body.setColorAt(0.60, QColor(theme.mix(theme.CARD, theme.BG_2, 0.32)))
+        body.setColorAt(1.0, QColor(theme.mix(theme.BG_2, tone_b, accent_mix * 0.65)))
+        p.fillPath(path, QBrush(body))
+
+        # Soft glow from the tile colour in the top-left corner.
+        p.save()
+        p.setClipPath(path)
+        glow = QRadialGradient(QPointF(card.left() + 46.0, card.top() + 38.0), max(90.0, card.width() * 0.62))
+        g0 = QColor(tone_a)
+        g0.setAlpha(82 if playing else (48 if self._hover else 32))
+        g1 = QColor(tone_a)
+        g1.setAlpha(0)
+        glow.setColorAt(0.0, g0)
+        glow.setColorAt(1.0, g1)
+        p.setPen(Qt.NoPen)
+        p.setBrush(glow)
+        p.drawRect(card)
+        p.restore()
+
+        # Border / focus ring.
+        if missing:
+            border = QPen(QColor(theme.AMBER), 1.6, Qt.DashLine)
+        elif self.hasFocus():
+            border = QPen(QColor(theme.TEXT), 2.4)
+        elif playing:
+            border = QPen(QColor(theme.lighten(tone_b, 0.20)), 2.2)
+        else:
+            border = QPen(QColor(theme.mix(theme.BORDER, tone_a, 0.50 if self._hover else 0.28)), 1.3)
+        p.setPen(border)
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+
+        # Top highlight line for a soft glassy edge.
+        highlight = QColor("#ffffff")
+        highlight.setAlpha(22)
+        p.setPen(QPen(highlight, 1.0))
+        p.drawLine(int(card.left() + radius * 0.6), int(card.top() + 1.0), int(card.right() - radius * 0.6), int(card.top() + 1.0))
+
+        # Round gradient orb with play glyph or live bars.
+        orb = QRectF(16.0, 14.0, 58.0, 58.0)
+        orb_center = orb.center()
+        orb_glow = QRadialGradient(orb_center, 39.0)
+        og = QColor(tone_b if playing else tone_a)
+        og.setAlpha(100 if playing else 52)
+        og0 = QColor(theme.BG)
+        og0.setAlpha(0)
+        orb_glow.setColorAt(0.55, og)
+        orb_glow.setColorAt(1.0, og0)
+        p.setPen(Qt.NoPen)
+        p.setBrush(orb_glow)
+        p.drawEllipse(orb_center, 39.0, 39.0)
+        orb_grad = QRadialGradient(QPointF(orb.left() + 20.0, orb.top() + 16.0), 62.0)
+        orb_grad.setColorAt(0.0, QColor(theme.lighten(tone_a, 0.26)))
+        orb_grad.setColorAt(0.55, QColor(tone_a))
+        orb_grad.setColorAt(1.0, QColor(tone_b))
+        p.setBrush(orb_grad)
+        p.setPen(QPen(QColor(theme.lighten(tone_a, 0.38)), 1.2))
+        p.drawEllipse(orb)
+
+        glyph = QColor("#ffffff")
+        p.setPen(Qt.NoPen)
+        p.setBrush(glyph)
+        if missing:
+            p.setPen(QPen(glyph, 3.0, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(QPointF(orb.center().x(), orb.center().y() - 11), QPointF(orb.center().x(), orb.center().y() + 4))
+            p.drawPoint(QPointF(orb.center().x(), orb.center().y() + 13))
+        elif playing:
+            # Three steady rounded bars (static live indicator, no flicker).
+            for dx, height in ((-10.0, 16.0), (0.0, 26.0), (10.0, 20.0)):
+                bar = QRectF(orb.center().x() + dx - 3.2, orb.center().y() - height / 2.0, 6.4, height)
+                p.drawRoundedRect(bar, 3.2, 3.2)
+        else:
+            tri = QPainterPath()
+            cx, cy = orb.center().x(), orb.center().y()
+            tri.moveTo(QPointF(cx - 8.0, cy - 12.0))
+            tri.lineTo(QPointF(cx + 12.0, cy))
+            tri.lineTo(QPointF(cx - 8.0, cy + 12.0))
+            tri.closeSubpath()
+            p.setBrush(glyph)
+            p.drawPath(tri)
+        p.end()
 
     def _context_menu(self, pos: QPoint) -> None:
         menu = QMenu(self)
-        act_play = QAction("▶  " + tr("Play"), menu)
-        act_edit = QAction("✎  " + tr("Edit sound"), menu)
+        act_play = QAction(tr("Play"), menu)
+        act_edit = QAction(tr("Edit sound"), menu)
         act_play.triggered.connect(lambda: self.play_requested.emit(self.sound_id))
         act_edit.triggered.connect(lambda: self.edit_requested.emit(self.sound_id))
         menu.addAction(act_play)
@@ -483,7 +644,7 @@ class SoundCard(QFrame):
 
 
 class SoundboardGrid(QWidget):
-    """Responsive grid of SoundCards."""
+    """Responsive grid of large rounded SoundCards (no upload/drop in the free edition)."""
 
     play_requested = Signal(str)
     edit_requested = Signal(str)
@@ -526,7 +687,7 @@ class SoundboardGrid(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        cols = max(1, min(6, self.width() // 235))
+        cols = max(1, min(6, self.width() // 192))
         if cols != self._columns:
             self._columns = cols
             self._relayout()
@@ -538,6 +699,9 @@ class SoundboardGrid(QWidget):
         for sid, card in self._cards.items():
             card.set_playing(sid in playing)
 
+    def refresh_theme(self) -> None:
+        for card in self._cards.values():
+            card.update()
 
 class _FlowGrid(QWidget):
     """Tiny helper that places widgets in a grid with uniform column widths."""
@@ -548,8 +712,8 @@ class _FlowGrid(QWidget):
 
         self._layout = QGridLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
-        self._layout.setHorizontalSpacing(12)
-        self._layout.setVerticalSpacing(12)
+        self._layout.setHorizontalSpacing(theme.SPACE_4)
+        self._layout.setVerticalSpacing(theme.SPACE_4)
         self._placed: list[QWidget] = []
 
     def clear(self) -> None:

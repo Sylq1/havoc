@@ -133,3 +133,39 @@ repository instead.
 - **Build:** publieke repo blijft MIT (met bronvermelding voor de 32
   owner-supplied originelen in `LICENSE`/`THIRD-PARTY.md`); buildscripts en
   smoke-test controleren 32 MP3 + 0 WAV. Geen versie-bump of tag deze ronde.
+
+## 2026-12-28 — UI-herontwerp: "neon speeltuin" (Voicemod-stijl)
+
+- **Look:** de gratis repo deelt nu dezelfde donkere, speelse stijl als Havoc
+  Pro: midnight-paarse basis (`#080617` / `#0e0b24` / `#15112f`), felle
+  violet/roze/cyaan/gele accenten, zachte gradients, ronde kaarten
+  (`RADIUS_1/2/3/4 = 8/16/24/32`), pill-knoppen en een nieuw neon-logo.
+  QSS in `havoc/gui/theme.py`; geen CSS-shadows (Qt ondersteunt die niet).
+- **Gulden snede:** venster `1364x843`; slanke zijbalk `232 px`; content
+  `1132 px`; body gesplitst `382/618` (mic-hero links, tegels rechts);
+  hero `432`, tegel `700`, `SoundCard` `168 px` hoog. Bij standaardbreedte
+  passen er 3 ronde tegels naast elkaar.
+- **Mic-hero:** nieuw `havoc/gui/mic_hero.py` — 156 px ronde microfoonknop in
+  een 320 px stage; 52 ronde waveform-balken reageren op `input_rms_db` met
+  een rustige 40 ms timer (25 fps) en zachte interpolatie; klik gaat via de
+  bestaande `_toggle_audio` (live aan/uit). Statuschip `AUDIO OFF` / `AUDIO LIVE`
+  en rode noodstand bij panic. Reduced motion zet de ring stil (geen timer)
+  maar laat hem wel met het niveau meegroeien. Geen flitsen of snelle
+  knipper-effecten.
+- **Tegels:** `SoundCard` is volledig custom-painted: ronde gradient-orb met
+  play/live-balken, gradientkaart, schaduw, focusring. De gratis repo houdt
+  bewust géén drop/remove: `grid.acceptDrops() is False`, geen
+  `remove_requested` of `files_dropped`.
+- **Zijbalk/topbar:** compacte topbar op één rij; geschilderde lijniconen in
+  de zijbalk (geen emoji-tofu in screenshots) en pictogrammen uit badges
+  opgeschoond zodat alle 39 talen leesbaar blijven. Geen nieuwe
+  onvertaalde sleutels: bestaande catalogussleutels gebruikt.
+- **Screenshots (echte Qt-widgets, offscreen 1364x843, Nunito):**
+  `assets/screenshots/soundboard.png` (hoofdscherm), `soundboard-live.png`
+  (mic live + waveform + spelende tegel), `microfoon-in-gebruik.png` (crop van
+  de mic-hero), `settings.png`, plus `dashboard.png`, `editor.png`, `packs.png`;
+  `assets/banner.png`, `social-preview.png` en `demo.gif` opnieuw gerenderd.
+  Offscreen in de Linux-sandbox gemaakt, niet op een Windows-machine gedraaid.
+- **Tests:** `compileall` OK; **596 passed, 3 skipped** (PortAudio 2×,
+  Vosk-model 1×). `tests/test_i18n.py` groen (107 tests); bestaande GUI-tests
+  groen (46 tests). Geen versie-bump of tag deze ronde.
