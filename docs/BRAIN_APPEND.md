@@ -169,3 +169,31 @@ repository instead.
 - **Tests:** `compileall` OK; **596 passed, 3 skipped** (PortAudio 2×,
   Vosk-model 1×). `tests/test_i18n.py` groen (107 tests); bestaande GUI-tests
   groen (46 tests). Geen versie-bump of tag deze ronde.
+
+## 2026-12-28 — Preview-afbeeldingen publieke repo gecontroleerd en vernieuwd
+
+- **Vault:** `C:\Users\Yesse\Documents\AI knowledge\AI knowledge\Dirk\Index.md` is
+  vanuit de cloud niet bereikbaar; de controle is op de publieke repo gebaseerd.
+- **Beelden nagelopen:** README gebruikt `assets/banner.png`, screenshots
+  `soundboard.png`, `dashboard.png`, `editor.png`, `packs.png`, `settings.png` en
+  `assets/demo.gif`; de vijf shields.io-badges geven HTTP 200. Nieuwe beelden
+  `soundboard-live.png` en `microfoon-in-gebruik.png` staan nu ook in de README.
+  Overige docs (CHANGELOG, CONTRIBUTING, SECURITY, THIRD-PARTY, deze notitie) hebben
+  geen afbeeldingslinks of diagrammen.
+- **Opnieuw gerenderd uit de echte Qt-widgets (offscreen, 1364×843, Nunito):**
+  `soundboard.png` (hoofdscherm idle), `soundboard-live.png` (mic live + waveform +
+  spelende tegel), `microfoon-in-gebruik.png` (nu volledig venster met mic live en
+  Deep Boom), `settings.png` (met normale Windows-apparaten, VB-Cable-melding,
+  geïnstalleerd Vosk-model en pad `C:\Program Files\Havoc\...`, zonder
+  testwaarschuwingen of `/tmp`-pad), `dashboard.png`, `editor.png`, `packs.png`.
+  Noto Emoji toegevoegd als font-fallback voor de speaker-, microfoon-, muis- en
+  toetsenbordiconen (geen lege vakjes meer). `demo.gif` opnieuw gemaakt op 1200×741
+  (4 frames, 4 packs). `banner.png` (1280×420) en `social-preview.png` (1280×640)
+  gebruiken het nieuwe neon-logo en tonen het volledige app-venster.
+- **Social preview:** de repo heeft geen eigen social preview; GitHub toont een
+  automatisch gegenereerde kaart met avatar "Dirk" (og:image 1200×600). De GitHub-tools
+  kunnen deze instelling niet wijzigen. Dirk moet `assets/social-preview.png` zelf
+  uploaden via **Settings → Social preview**.
+- **Controle:** elk beeld visueel nagekeken op oude UI, Pro-tabbladen, e-mailadressen,
+  licentiesleutels en gebruikerspaden; niets daarvan gevonden. Geen code- of
+  geluidswijzigingen; `scripts/make_showcase.py` bleef ongewijzigd.

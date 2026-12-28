@@ -41,6 +41,10 @@ telemetry.
 
 ![Havoc soundboard](assets/screenshots/soundboard.png)
 
+| Microphone live | Microphone in use |
+| --- | --- |
+| ![Havoc soundboard with the microphone live and a playing sound](assets/screenshots/soundboard-live.png) | ![Microphone button in use with live waveform](assets/screenshots/microfoon-in-gebruik.png) |
+
 ## Highlights
 
 | Live Dashboard | Sounds editor |
@@ -463,8 +467,9 @@ havoc/
     sd_io.py           SoundDeviceIO: real microphone, primary and monitor streams
   gui/
     app.py             startup: bootstrap data folder, logging, window, tray, CLI
-    theme.py           dark gaming theme (Qt style sheet)
-    icon.py            logo and app icon drawn in code
+    theme.py           dark neon theme (Qt style sheet)
+    icon.py            neon logo and line icons drawn in code
+    mic_hero.py        microphone button, live waveform and level display
     widgets.py         MeterBar, HotkeyEdit, SoundCard, SoundboardGrid, helpers
     main_window.py     top bar, banners, navigation, timer tick, close-to-tray
     soundboard_page.py pack selector, soundboard grid
@@ -502,7 +507,7 @@ audio decoding and normalisation helpers, device selection, the engine with a vi
 backend, hotkeys (including the Win32 backend with a fake API), built-in pack storage, the
 generated default library, every GUI page offscreen, and the 39-language catalogues,
 fallback, locale detection, RTL/fonts and installer language files. Last run in the Linux
-development sandbox: **531 passed, 3 skipped** (the skipped tests need the downloaded Vosk
+development sandbox: **596 passed, 3 skipped** (the skipped tests need the downloaded Vosk
 model or a real PortAudio device). The real Vosk recognition test runs when the model is downloaded
 and fetches the Vosk example WAV from the Vosk GitHub repository once; it is skipped when
 offline. The real PortAudio null-device test needs PortAudio and is skipped when it is
